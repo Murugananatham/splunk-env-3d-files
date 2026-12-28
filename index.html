@@ -3,41 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Splunk Cluster Environment 3D Failover Simulator</title>
-<meta name="claude:search" content="Interactive 3D simulation of a Splunk cluster environment with a cluster manager, three indexers and two intermediate heavy forwarders, with search head cluster and management nodes. Fail and recover any component, follow each step with a moving camera, and tick through the activities that resolve each failure.">
+<title>Splunk Indexer Cluster 3D Failover Simulator</title>
+<meta name="claude:search" content="Interactive 3D simulation of a Splunk indexer cluster with a cluster manager, three indexers and two intermediate heavy forwarders, with search head cluster and management nodes. Fail and recover any component, follow each step with a moving camera, and tick through the activities that resolve each failure.">
 <style>
-:root{--bg:#0b1220;--panel:#121b2d;--line:#26344f;--ink:#e8eefb;--dim:#93a3c0;--P:#ffc83d;--S:#35d07f;--N:#6c7fa6;--bad:#ff5d6c;--acc:#4cc3ff}
+:root{--bg:#0b1220;--panel:#121b2d;--line:#26344f;--ink:#e8eefb;--dim:#93a3c0;--P:#ffc83d;--S:#35d07f;--N:#6c7fa6;--bad:#ff5d6c;--acc:#4cc3ff;--btn:#1b2741;--tag:#0b1220d9;--pop:#121b2df5;--call:#10213ff2;--well:#080e1a;--wellink:#c9d6ef;--box:#0e1628;--cur:#14355c;--track:#26344f;--onacc:#04111f;color-scheme:dark}
+body.light{--bg:#eef2f8;--panel:#ffffff;--line:#c5cfe2;--ink:#14213d;--dim:#54627d;--P:#8a6100;--S:#137a45;--N:#66759a;--bad:#c4202f;--acc:#0a66b5;--btn:#e7edf8;--tag:#fffffff0;--pop:#fffffff7;--call:#fffffff5;--well:#eef2f9;--wellink:#24345a;--box:#f3f6fc;--cur:#d3e6fb;--track:#d5ddec;--onacc:#ffffff;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
-button,select{font:inherit;color:var(--ink);background:#1b2741;border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer}
+button,select{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer}
 button:hover{border-color:var(--acc)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-#app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100vh}
+#brand{display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap;overflow:hidden}
+#brand b{color:var(--acc)}#waiting{color:var(--P);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis}
+#leavedisplay{display:none;padding:2px 9px;min-height:0}#theme{margin-left:auto;padding:2px 10px;min-height:0;font-size:12px}body.display #theme{display:none}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100vh - 36px);height:calc(100dvh - 36px)}
 #stage{position:relative;overflow:hidden;min-height:360px;cursor:grab}
 #stage canvas{display:block;touch-action:none}
-.tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;background:#0b1220d9;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:12px;text-align:center;line-height:1.3;z-index:1}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;background:var(--tag);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:12px;text-align:center;line-height:1.3;z-index:1}
 .tag small{display:block;color:var(--dim)}
 .tag.down{border-color:var(--bad);color:var(--bad)}
- #info{position:absolute;right:10px;top:10px;z-index:3;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#121b2df5;border:1px solid var(--acc);border-radius:10px;padding:12px;box-shadow:0 10px 30px #0008}
+ #info{position:absolute;right:10px;top:10px;z-index:3;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--pop);border:1px solid var(--acc);border-radius:10px;padding:12px;box-shadow:0 10px 30px #0008}
 #info h2{font-size:15px;margin:0 36px 8px 0}
 #info th{text-align:left;white-space:nowrap;vertical-align:top}
 #info td{text-align:left;padding:2px 6px}
-#info pre{background:#080e1a;border-radius:6px;padding:8px;font-size:11px;overflow:auto;margin:8px 0 0}
+#info pre{background:var(--well);border-radius:6px;padding:8px;font-size:11px;overflow:auto;margin:8px 0 0}
 #infoClose{position:absolute;right:8px;top:8px;padding:2px 9px}
- #callout{position:absolute;left:10px;top:10px;z-index:2;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#10213ff2;border:2px solid var(--acc);border-radius:12px;padding:11px 13px;box-shadow:0 10px 30px #0008}
+ #callout{position:absolute;left:10px;top:10px;z-index:2;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--call);border:2px solid var(--acc);border-radius:12px;padding:11px 13px;box-shadow:0 10px 30px #0008}
 #callout.warn{border-color:var(--bad)}
 #callout h2{font-size:15px;margin:0 36px 6px 0}
 #callout p{margin:0 0 8px}
 #coClose{position:absolute;right:8px;top:8px;padding:2px 9px}
-#coNext{background:var(--acc);color:#04111f;font-weight:700}
+#coNext{background:var(--acc);color:var(--onacc);font-weight:700}
 #coNext:disabled{opacity:.45;cursor:default}
-.bar{display:block;position:relative;width:92px;height:11px;margin-top:2px;background:#26344f;border-radius:3px;overflow:hidden;font-size:9px;line-height:11px;color:#fff}
+.bar{display:block;position:relative;width:92px;height:11px;margin-top:2px;background:var(--track);border-radius:3px;overflow:hidden;font-size:9px;line-height:11px;color:var(--ink)}
 .bar i{position:absolute;left:0;top:0;bottom:0}
-.bar b{position:relative;font-weight:600;text-shadow:0 0 3px #000}
+.bar b{position:relative;font-weight:600;text-shadow:0 0 3px var(--panel)}
 #loads{font-size:12px}
 #loads div{display:grid;grid-template-columns:64px 1fr 1fr;gap:6px;align-items:center;margin:3px 0}
 #loads .bar{width:100%}
@@ -45,21 +49,29 @@ button:hover{border-color:var(--acc)}
 button.dead{border-color:var(--bad);color:var(--bad)}
 #preview{width:100%;margin-top:6px;border-radius:8px}
 #custom{margin:6px 0}#custom summary{cursor:pointer}#custom label{font-size:12px}
- #coExample,.ex{background:#080e1a;border-radius:7px;padding:6px 9px;margin:0 0 8px;font-size:12px;color:#c9d6ef}
+ #coExample,.ex{background:var(--well);border-radius:7px;padding:6px 9px;margin:0 0 8px;font-size:12px;color:var(--wellink)}
 #coExample:empty{display:none}#coExample ul{margin:4px 0 0;padding-left:16px;color:var(--P)}
 #replaybar{border:1px solid var(--acc);border-radius:8px;padding:8px 10px;margin:6px 0}
 #history details{border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin:6px 0}
 #history summary{cursor:pointer}#history ol{list-style:none;padding:0;margin:6px 0 0}
 #history li button{width:100%;text-align:left;margin:2px 0;padding:5px 8px;font-size:12px}
-#history li button.cur{border-color:var(--acc);background:#14355c;font-weight:700}
-#legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--dim);background:#0b1220cc;padding:6px 9px;border-radius:7px;pointer-events:none}
+#history li button.cur{border-color:var(--acc);background:var(--cur);font-weight:700}
+ .screenbox{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.screenbox .row{margin:6px 0}
+a.btn{display:inline-block;color:var(--ink);text-decoration:none;background:var(--btn);border:1px solid var(--acc);border-radius:7px;padding:6px 10px}
+body.display #app{grid-template-columns:minmax(0,1fr)}body.display #side{display:none}
+body.display #stage{height:calc(100vh - 36px);height:calc(100dvh - 36px);position:relative}
+body.display #callout button{display:none}body.display #leavedisplay{display:inline-block}
+body.display #callout{width:min(420px,calc(100% - 20px));font-size:15px}
+body.nostage #stage canvas,body.nostage #stage .tag,body.nostage #zoombar,body.nostage #legend{visibility:hidden}
+@media (min-width:801px){body.nostage #app{grid-template-columns:360px minmax(0,1fr)}}
+#legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--dim);background:var(--tag);padding:6px 9px;border-radius:7px;pointer-events:none}
 #legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 9px}
 #side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px}
 h1{font-size:17px;margin:0 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chips span{border:1px solid var(--S);color:var(--S);border-radius:20px;padding:2px 9px;font-size:12px}
 .chips span.no{border-color:var(--bad);color:var(--bad)}
-#now{background:#0e1628;border-left:3px solid var(--acc);border-radius:6px;padding:9px 11px;min-height:96px}
+#now{background:var(--box);border-left:3px solid var(--acc);border-radius:6px;padding:9px 11px;min-height:96px}
 table{width:100%;border-collapse:collapse;font-size:12px;text-align:center}
 td,th{border:1px solid var(--line);padding:2px}
 th{color:var(--dim);font-weight:500}
@@ -68,16 +80,16 @@ th{color:var(--dim);font-weight:500}
 #log li{border-bottom:1px solid var(--line);padding:4px 0}
 #log b{color:var(--ink);font-weight:500}
 #zoombar{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}
-#zoombar button{width:40px;height:40px;padding:0;font-size:18px;background:#1b2741e6}
+#zoombar button{width:40px;height:40px;padding:0;font-size:18px;background:var(--btn)}
 .tag.far{font-size:9px;padding:0 3px}.tag.far small,.tag.far .bar{display:none}
-.inc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;background:#0e1628}
+.inc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--box)}
 .inc h3{margin:0 0 4px;font-size:13px}
 .inc ol{list-style:none;margin:0;padding:0;font-size:12.5px}
 .inc li{display:grid;grid-template-columns:18px 46px 1fr;gap:4px;padding:3px 0;border-top:1px solid var(--line)}
 .inc li.done{color:var(--dim)}.inc li.done span:first-child{color:var(--S)}
 .inc li.now{color:var(--ink)}.inc li.now span:first-child{color:var(--P)}
 .inc em{font-style:normal;font-size:10px;border:1px solid var(--line);border-radius:4px;text-align:center;height:16px;line-height:14px}
-.inc code{font-size:11px;background:#080e1a;border-radius:4px;padding:0 3px;overflow-wrap:anywhere}
+.inc code{font-size:11px;background:var(--well);border-radius:4px;padding:0 3px;overflow-wrap:anywhere}
 @media (max-width:800px){
   #app{display:block;height:auto}
   #stage{position:sticky;top:0;z-index:5;height:58vh;height:58svh;min-height:320px;border-bottom:1px solid var(--line)}
@@ -94,16 +106,20 @@ th{color:var(--dim);font-weight:500}
   #zoombar{right:6px;bottom:6px}
 }
 </style>
+<header id="brand"><b>Created by Soft Mania</b><span id="waiting"></span><button id="theme">☀ Light theme</button><button id="leavedisplay">Show controls</button></header>
 <div id="app">
   <div id="stage">
     <div id="legend"><i style="background:var(--P)"></i>Primary<i style="background:var(--S)"></i>Searchable<i style="background:var(--N)"></i>Non-searchable<span class="hint"><br>Drag = rotate, Shift+drag = move, scroll or pinch = zoom, click = details</span></div>
     <div id="zoombar"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zhome" aria-label="Reset view">⌂</button></div>
-    <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><h2 id="coTitle"></h2><p id="coText"></p><div id="coExample"></div><button id="coPrev" hidden>◀ Back</button> <button id="coPlay" hidden>▶ Play</button> <button id="coNext">Next ▶</button></div>
+    <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><h2 id="coTitle"></h2><p id="coText"></p><div id="coExample"></div><button id="coPrev" hidden>◀ Back</button> <button id="coPlay" hidden>▶ Play</button> <button id="coNext">Next ▶</button> <button id="coShot" aria-label="Save picture of this step">📷</button></div>
     <div id="info" role="dialog" aria-label="Component details" hidden><button id="infoClose" aria-label="Close">✕</button><div id="infoBody"></div><button id="infoFail">Fail / Recover</button></div>
   </div>
   <div id="side">
     <h1>Splunk Enterprise Environment</h1>
     <div class="row chips" id="chips"></div>
+    <div class="screenbox"><b>Second screen</b>
+      <div class="row"><a id="popout" class="btn" href="https://claude.ai/artifact/2fZS6ig1yJXr9oqAghzH8x#display" target="_blank" rel="noopener">⧉ Open display window</a><button id="asdisplay">Make this the display</button></div>
+      <label><input type="checkbox" id="hide3d"> Hide the 3D view here</label><br><small id="linkstate"></small></div>
     <div class="row">
       <button id="f0"></button><button id="f1"></button><button id="f2"></button>
     </div>
@@ -122,7 +138,7 @@ th{color:var(--dim);font-weight:500}
     <div class="row"><button data-k="cm"></button><button data-k="hf0"></button><button data-k="hf1"></button><button data-k="syslog"></button><button data-k="sh0"></button><button data-k="sh1"></button><button data-k="sh2"></button><button data-k="dep"></button><button data-k="lm"></button><button data-k="mc"></button><button data-k="ds"></button></div>
     <div class="row"><select id="combo" aria-label="Combined failure demo"><option value="">Combination demo…</option><option value="cmidx">CM + 1 indexer</option><option value="hfidx">IHF-1 + 2 indexers</option><option value="shm">2 search heads</option><option value="allidx">3 indexers (back pressure)</option><option value="mgmt">LM + MC + DS + Deployer</option><option value="dr">CM + IDX-2 + SH-1 + LM</option></select><button id="healall">↻ Recover all</button><button id="static" hidden>Static captain</button></div>
     <details id="custom"><summary>Custom combination</summary><div class="row"><label><input type="checkbox" value="idx0">IDX-1</label><label><input type="checkbox" value="idx1">IDX-2</label><label><input type="checkbox" value="idx2">IDX-3</label><label><input type="checkbox" value="cm">Cluster Manager</label><label><input type="checkbox" value="hf0">IHF-1</label><label><input type="checkbox" value="hf1">IHF-2</label><label><input type="checkbox" value="syslog">Syslog server</label><label><input type="checkbox" value="sh0">SH-1</label><label><input type="checkbox" value="sh1">SH-2</label><label><input type="checkbox" value="sh2">SH-3</label><label><input type="checkbox" value="dep">Deployer</label><label><input type="checkbox" value="lm">License Manager</label><label><input type="checkbox" value="mc">Monitoring Console</label><label><input type="checkbox" value="ds">Deployment Server</label></div><button id="runcustom">▶ Run selected</button></details>
-    <div class="row"><button id="record">● Record</button><button id="save" hidden>⬇ Save video</button></div>
+    <div class="row"><select id="quality" aria-label="Video quality"><option value="1920">1080p HD</option><option value="2560">1440p</option><option value="3840">4K (needs a fast computer)</option></select><button id="record">● Record</button><button id="save" hidden>⬇ Save video</button></div>
     <small id="recnote"></small><video id="preview" controls playsinline hidden></video>
     <div id="now" aria-live="polite"></div>
     <h1 style="margin-top:14px;font-size:14px">Scenario history</h1>
@@ -130,6 +146,7 @@ th{color:var(--dim);font-weight:500}
       <div class="row"><button id="rprev">◀ Back</button><button id="rplay">▶ Play</button><button id="rnext">Forward ▶</button>
       <select id="speed" aria-label="Replay speed"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div>
       <div class="row"><button id="rlive">Continue live from here</button><button id="rexit">Exit replay</button></div></div>
+    <div class="row"><button id="shot">📷 Save picture of current step</button></div><small id="picnote" role="status"></small>
     <div id="history"></div>
     <div class="row"><button id="clearhist" hidden>Clear history</button></div>
     <h1 style="margin-top:14px;font-size:14px">Resolution activities</h1>
@@ -153,6 +170,7 @@ let RF = 3, peers, buckets, clock = 0, busyUntil = 0, jobs = [], gen = 1, paused
 let hfq = 0, netCut = false, qStage = 0, goNext = false, said = 0;
 const reachable = () => netCut ? [] : [0,1,2].filter(i => peers[i].alive);
 function reset(){
+  camFocus = null; camSerial++;
   clock = 0; busyUntil = 0; jobs = []; gen = 1; demo = null; needRebalance = false; announced = true; hfq = 0; netCut = false; qStage = 0; goNext = false; down = {}; captain = 0; election = 0; staticCap = false; violation = false; script = [];
   // alive = real state of the server, known = what the manager believes
   peers = [0,1,2].map(() => ({alive:true, known:true, since:0}));
@@ -177,7 +195,7 @@ function say(title, text, kind, focus, example, diff){
   $("coTitle").textContent = title; $("coText").innerHTML = text;
   const changed = diff && diff.length ? "<ul>"+diff.slice(0,6).map(d => "<li>"+d+"</li>").join("")+(diff.length > 6 ? "<li>and "+(diff.length-6)+" more</li>" : "")+"</ul>" : "";
   $("coExample").innerHTML = example + changed; $("callout").scrollTop = 0;
-  $("callout").hidden = said < 1 || title === "Cluster healthy";
+  $("callout").hidden = said < 1 || (title === "Cluster healthy" && !camFocus);
   $("callout").className = /✖|⚠|⛔|crash|down|filling|50%/i.test(title) ? "warn" : "";
   const li = document.createElement("li");
   li.innerHTML = "<b>t+"+Math.round(clock)+"s "+title+"</b><br>"+text;
@@ -353,7 +371,7 @@ $("excess").onclick = () => {
   });
   say("Excess copies removed", list(ids)+": this is a manual step (splunk remove excess-buckets). The manager does not delete them on its own.", undefined, peerFocus());
 };
-$("coNext").onclick = () => { sfx("click"); if (replay){ replay.playing = false; replayMove(1); } else if (script.length) nextScript(); else goNext = true; };
+$("coNext").onclick = () => { sfx("click"); if ($("coNext").dataset.over){ camFocus = null; camSerial++; $("callout").hidden = true; } else if (replay){ replay.playing = false; replayMove(1); } else if (script.length) nextScript(); else goNext = true; };
 $("coClose").onclick = () => $("callout").hidden = true;
 $("cut").onclick = () => {
   if (replay) continueLive();
@@ -625,13 +643,15 @@ let three = null;
 function build3D(){
   const T = THREE;
   const renderer = new T.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.5),2));
   stage.prepend(renderer.domElement);
   const scene = new T.Scene(); scene.background = new T.Color(0x0b1220);
   const cam = new T.PerspectiveCamera(42, 1, 0.1, 400);
   scene.add(new T.HemisphereLight(0xdfe9ff, 0x1a2238, 0.95));
   const sun = new T.DirectionalLight(0xffffff, 0.55); sun.position.set(6,12,8); scene.add(sun);
-  scene.add(new T.GridHelper(72, 72, 0x22304d, 0x16213a));
+  let grid = null;
+  // data-flow colours are darkened on the light background so they stay visible
+  const tone = hex => isLight() ? (Math.round((hex>>16&255)*.68)<<16) | (Math.round((hex>>8&255)*.68)<<8) | Math.round((hex&255)*.68) : hex;
 
   const V = (x,y,z) => new T.Vector3(x,y,z);
   const mat = (color, extra) => new T.MeshStandardMaterial(Object.assign({color, roughness:.4, metalness:.6}, extra));
@@ -639,7 +659,7 @@ function build3D(){
   const cyl = (r,len,m,pos,parent) => { const o = new T.Mesh(new T.CylinderGeometry(r,r,len,16), m); o.position.copy(pos); parent.add(o); return o; };
   const aniso = renderer.capabilities.getMaxAnisotropy();
   const tex = (w,h,paint) => {
-    const c = document.createElement("canvas"); c.width = w; c.height = h; paint(c.getContext("2d"), w, h);
+    const c = document.createElement("canvas"); c.width = w*2; c.height = h*2; const g = c.getContext("2d"); g.scale(2,2); paint(g, w, h);
     const t = new T.CanvasTexture(c); t.anisotropy = aniso; return t;
   };
   const face = (w,h,texture,pos,parent) => {
@@ -760,7 +780,7 @@ function build3D(){
     t.wrapS = T.RepeatWrapping; t.repeat.set(Math.max(2, curve.getLength()/1.6), 1);
     const m = new T.Mesh(new T.TubeGeometry(curve,40,radius,8,false), new T.MeshBasicMaterial({color,map:t,transparent:true,depthWrite:false}));
     scene.add(m);
-    const s = {m,t,speed}; streams.push(s); return s;
+    const s = {m,t,speed,base:color}; streams.push(s); return s;
   };
   const straight = (a,b) => new T.LineCurve3(a,b);
   const arc = (a,b,h) => new T.QuadraticBezierCurve3(a, V((a.x+b.x)/2, h, (a.z+b.z)/2), b);
@@ -850,7 +870,7 @@ function build3D(){
   const HOME = {x:1, z:-1}, ZMIN = .08, ZMAX = 1.7;
   const user = {yaw:0, pitch:.68, zoom:1, x:0, z:0};
   const view = {x:HOME.x, z:HOME.z, dist:0, yaw:0, pitch:.68};
-  let manual = false, seen = 0, shotSerial = -1, shotAt = 0, moved = 0, last = performance.now();
+  let manual = false, seen = 0, moved = 0, last = performance.now();
   const spot = key => POS[key] || (key.startsWith("idx") ? IDX[+key[3]] : key === "cm" ? CM : key.startsWith("hf") ? HF[+key[2]] : key === "syslog" ? SRC.syslog : (groups.find(g => g.kind === key) || {}).hub);
   const baseDist = () => Math.max(54, 70/(w/h || 1));
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -902,26 +922,20 @@ function build3D(){
   function moveCamera(){
     const now = performance.now(), dt = Math.min(.1, (now-last)/1000); last = now;
     if (seen !== camSerial){ seen = camSerial; if ($("followcam").checked){ manual = false; if (!camFocus) Object.assign(user, {yaw:0, pitch:.68, zoom:1, x:0, z:0}); } }
-    // go back to the overview once the story is over
-    if (camFocus && ($("callout").hidden || (!replay && $("coNext").hidden && clock-focusAt > 8))) camFocus = null;
     const goal = {x:HOME.x+user.x, z:HOME.z+user.z, dist:baseDist()*user.zoom, yaw:user.yaw, pitch:user.pitch};
     if (following()){
-      if (shotSerial !== camSerial){ shotSerial = camSerial; shotAt = now; }
-      // first a close-up of the main subject, then wide enough for everyone involved
-      const closeUp = now - shotAt < 2600, pts = (closeUp ? camFocus.slice(0,1) : camFocus).map(spot).filter(Boolean);
-      const xs = pts.map(p => p.x), zs = pts.map(p => p.z);
-      goal.x = (Math.min(...xs)+Math.max(...xs))/2; goal.z = (Math.min(...zs)+Math.max(...zs))/2;
-      const spread = Math.hypot(Math.max(...xs)-Math.min(...xs), Math.max(...zs)-Math.min(...zs));
-      goal.dist = (closeUp ? 11.5 : camFocus.length === 1 ? 19 : 18 + spread*1.15) * Math.max(1, 1/(w/h || 1));
+      // close up on the main subject and stay there until the next step
+      const p = spot(camFocus[0]);
+      if (p){ goal.x = p.x; goal.z = p.z; goal.dist = 11.5 * Math.max(1, 1/(w/h || 1)); }
       const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
-      goal.yaw = calm ? 0 : Math.sin(now/3800)*.16; goal.pitch = closeUp ? .42 : .64;
+      goal.yaw = calm || still ? 0 : Math.sin(now/3800)*.16; goal.pitch = .46;
     }
-    const k = manual || !view.dist ? 1 : 1-Math.exp(-dt*2.2);
+    const k = still || manual || !view.dist ? 1 : 1-Math.exp(-dt*2.2);
     for (const n in goal) view[n] += (goal[n]-view[n])*k;
     cam.position.set(view.x+Math.sin(view.yaw)*Math.cos(view.pitch)*view.dist, Math.sin(view.pitch)*view.dist+1, view.z+Math.cos(view.yaw)*Math.cos(view.pitch)*view.dist);
     cam.lookAt(view.x, 1, view.z);
     // on phones the callout sits at the bottom, so lift the picture above it
-    const lift = w <= 800 && !$("callout").hidden ? Math.round($("callout").offsetHeight/2) : 0;
+    const lift = !still && w <= 800 && !$("callout").hidden ? Math.round($("callout").offsetHeight/2) : 0;
     if (lift) cam.setViewOffset(w,h,0,lift,w,h); else cam.clearViewOffset();
   }
 
@@ -943,9 +957,9 @@ function build3D(){
       r.body.material.emissive.setHex(p.alive ? 0x000000 : 0x551400);
       r.lights.forEach(l => l.material.color.setHex(p.alive ? 0x35d07f : 0xff3040));
       // data keeps pointing at a dead peer (red) only until it is detected
-      data.forEach(d => { d[i].m.visible = p.alive || p.known; d[i].m.material.color.setHex(p.alive && !netCut ? 0x4cc3ff : 0xff5d6c); d[i].speed = p.alive && !netCut ? 1.1 : 0; });
+      data.forEach(d => { d[i].m.visible = p.alive || p.known; d[i].m.material.color.setHex(tone(p.alive && !netCut ? 0x4cc3ff : 0xff5d6c)); d[i].speed = p.alive && !netCut ? 1.1 : 0; });
       beats[i].m.visible = p.alive || (p.known && Math.floor(fx*4)%2 === 0);
-      beats[i].m.material.color.setHex(p.alive ? 0x6f8cff : 0xff5d6c);
+      beats[i].m.material.color.setHex(tone(p.alive ? 0x6f8cff : 0xff5d6c));
       burn(fires[i], IDX[i], !p.alive);
       const status = p.alive ? (p.known ? "Up" : "Joining…") : (p.known ? "🔥 No heartbeat" : "🔥 Down");
       put(idxTag[i], NAMES[i]+"<small>"+status+"</small>"+loadBars("idx"+i));
@@ -981,9 +995,9 @@ function build3D(){
         if (s.home !== undefined && s.to !== s.home) show = !!down["hf"+s.home] && !down["hf"+s.to];
         if (s.fromSyslog && down.syslog) show = false;
       }
-      s.m.visible = show; s.m.material.color.setHex(bad ? 0xff5d6c : 0xffcf66); s.speed = bad ? 0 : 1-hfq*.007;
+      s.m.visible = show; s.m.material.color.setHex(tone(bad ? 0xff5d6c : 0xffcf66)); s.speed = bad ? 0 : 1-hfq*.007;
     });
-    if (down.syslog) netGroups.forEach(g => g.streams.forEach(t => t.m.material.color.setHex(0xff5d6c)));
+    if (down.syslog) netGroups.forEach(g => g.streams.forEach(t => t.m.material.color.setHex(tone(0xff5d6c))));
     data.forEach((d,k) => d.forEach(t => { if (down["hf"+k]) t.m.visible = false; }));
     Object.entries(nodes).forEach(([k,n]) => {
       const dead = !!down[k]; burn(n.fire, n.p, dead);
@@ -1012,6 +1026,33 @@ function build3D(){
       t.e.classList.toggle("far", cam.position.distanceTo(t.pos) > (w <= 800 ? 42 : 72));
     });
   }
+  draw.theme = () => {
+    const light = isLight();
+    scene.background.setHex(light ? 0xe9eef7 : 0x0b1220);
+    if (grid) scene.remove(grid);
+    grid = new T.GridHelper(72, 72, light ? 0xaab6cf : 0x22304d, light ? 0xc9d2e4 : 0x16213a); scene.add(grid);
+    streams.forEach(s => s.m.material.color.setHex(tone(s.base)));
+    [...fires, ...Object.values(nodes).map(n => n.fire)].forEach(f => f.flames.forEach(q => { q.s.material.blending = light ? T.NormalBlending : T.AdditiveBlending; q.s.material.needsUpdate = true; }));
+  };
+  draw.theme();
+  // a second, off-screen renderer draws pictures and video at full HD / 4K, independent of the window size
+  let hd = null, hdCam = null, hdW = 0;
+  draw.shot = (W,H) => {
+    if (!hd){ hd = new T.WebGLRenderer({antialias:true}); hd.setPixelRatio(1); hdCam = new T.PerspectiveCamera(42, 16/9, 0.1, 400); }
+    if (hdW !== W){ hdW = W; hd.setSize(W,H,false); hdCam.aspect = W/H; hdCam.updateProjectionMatrix(); }
+    // same viewpoint as on screen, re-fitted to the 16:9 frame
+    const a = W/H, sa = w/h || 1;
+    const d = view.dist * (following() ? Math.max(1,1/a)/Math.max(1,1/sa) : Math.max(54,70/a)/baseDist());
+    hdCam.position.set(view.x+Math.sin(view.yaw)*Math.cos(view.pitch)*d, Math.sin(view.pitch)*d+1, view.z+Math.cos(view.yaw)*Math.cos(view.pitch)*d);
+    hdCam.lookAt(view.x, 1, view.z);
+    hd.render(scene, hdCam);
+    return {canvas:hd.domElement, tags:tags.map(t => {
+      const p = t.pos.clone().project(hdCam), small = t.e.querySelector("small"), far = hdCam.position.distanceTo(t.pos) > 72;
+      const first = t.e.childNodes[0];
+      return {x:(p.x+1)/2, y:(1-p.y)/2, behind:p.z > 1, far, down:t.e.classList.contains("down"), name:first ? first.textContent : "",
+        sub:!far && small ? small.textContent : "", bars:far ? [] : [...t.e.querySelectorAll(".bar")].map(b => b.textContent)};
+    })};
+  };
   return draw;
 }
 
@@ -1042,7 +1083,7 @@ function hiss(len,vol,cutoff){
   s.connect(f).connect(g).connect(output()); s.start(t, Math.random()*.4); s.stop(t+len);
 }
 function sfx(kind){
-  if (!audio()) return;
+  if (exporting || !audio()) return;
   if (kind === "fail"){ hiss(.9,.5,500); [0,.3,.6].forEach(t => { tone(880,t,.14,.12,"square"); tone(620,t+.15,.14,.12,"square"); }); }
   else if (kind === "recover") [392,523,659].forEach((f,n) => tone(f,n*.11,.25,.12,"triangle"));
   else if (kind === "done") [523,659,784,1047].forEach((f,n) => tone(f,n*.1,.35,.1));
@@ -1133,58 +1174,93 @@ $("sound").onclick = () => {
 
 /* ---------- recording: 3D view + labels + callout + sound ---------- */
 let rec = null, recCanvas = null, recCtx = null, chunks = [], recStart = 0, soundTap = null;
-function wrap(ctx,text,x,y,width,lh){
-  let line = "";
-  text.split(/\s+/).forEach(word => { if (line && ctx.measureText(line+" "+word).width > width){ ctx.fillText(line,x,y); y += lh; line = word; } else line = line ? line+" "+word : word; });
-  ctx.fillText(line,x,y); return y+lh;
+const isLight = () => document.body.classList.contains("light");
+const ink = () => isLight()
+  ? {bg:"#eef2f8", panel:"#ffffff", ink:"#14213d", soft:"#33466e", acc:"#0a66b5", P:"#8a6100", bad:"#c4202f", tag:"rgba(255,255,255,.94)", line:"#c5cfe2", call:"rgba(255,255,255,.95)"}
+  : {bg:"#0b1220", panel:"#121b2d", ink:"#e8eefb", soft:"#b9c8e6", acc:"#4cc3ff", P:"#ffc83d", bad:"#ff5d6c", tag:"rgba(11,18,32,.9)", line:"#26344f", call:"rgba(16,33,63,.95)"};
+const font = (px,bold) => (bold ? "700 " : "")+px+"px system-ui,sans-serif";
+function lines(ctx,text,width){
+  const out = []; let line = "";
+  String(text).split(/\s+/).forEach(w => { if (line && ctx.measureText(line+" "+w).width > width){ out.push(line); line = w; } else line = line ? line+" "+w : w; });
+  if (line) out.push(line);
+  return out;
 }
-function recordFrame(){
-  if (!rec) return;
-  const gl = stage.querySelector("canvas"); if (!gl) return;
-  const w = recCanvas.width, h = recCanvas.height, k = w/stage.clientWidth, c = recCtx;
-  c.fillStyle = "#0b1220"; c.fillRect(0,0,w,h);
-  c.drawImage(gl,0,0,w,h);
-  c.save(); c.scale(k,k); c.textBaseline = "top";
-  const base = stage.getBoundingClientRect();
-  stage.querySelectorAll(".tag").forEach(t => {
-    const r = t.getBoundingClientRect(), x = r.left-base.left, y = r.top-base.top;
-    c.fillStyle = "rgba(11,18,32,.85)"; c.fillRect(x,y,r.width,r.height);
-    c.fillStyle = t.classList.contains("down") ? "#ff5d6c" : "#e8eefb"; c.font = "11px system-ui,sans-serif"; c.textAlign = "center";
-    t.innerText.split("\n").filter(Boolean).forEach((s,n) => c.fillText(s,x+r.width/2,y+2+n*13,r.width));
+/* component labels, drawn from scratch in a 1280x720 layout so they stay crisp at any size */
+function drawTags(c, list, top){
+  const p = ink();
+  c.textAlign = "center"; c.textBaseline = "top";
+  list.forEach(t => {
+    if (t.behind || !t.name || t.x < 0 || t.x > 1 || t.y < 0 || t.y > 1) return;
+    const rows = [[t.name, font(t.far ? 10 : 13, true), t.down ? p.bad : p.ink, t.far ? 13 : 16]];
+    if (t.sub) rows.push([t.sub, font(11), t.down ? p.bad : p.soft, 14]);
+    t.bars.forEach(b => rows.push([b, font(10), p.soft, 12]));
+    const width = Math.max(...rows.map(r => { c.font = r[1]; return c.measureText(r[0]).width; })) + 14;
+    const height = rows.reduce((a,r) => a+r[3], 0) + 6, x = t.x*1280, y = top+t.y*720-height/2;
+    c.fillStyle = p.tag; c.fillRect(x-width/2, y, width, height);
+    c.strokeStyle = t.down ? p.bad : p.line; c.lineWidth = 1; c.strokeRect(x-width/2, y, width, height);
+    let at = y+4;
+    rows.forEach(r => { c.font = r[1]; c.fillStyle = r[2]; c.fillText(r[0], x, at); at += r[3]; });
   });
   c.textAlign = "left";
+}
+/* the explanation on screen, as rows of text wrapped to a width */
+function explanation(c, width, title, big){
+  const p = ink(), ex = $("coExample");
+  const parts = [[font(big+3,true), p.acc, title, big+9], [font(big), p.ink, $("coText").textContent, big+6]];
+  const intro = [...ex.childNodes].filter(n => n.nodeName !== "UL").map(n => n.textContent).join(" ");
+  if (intro) parts.push([font(big-1), p.soft, intro, big+5]);
+  ex.querySelectorAll("li").forEach(li => parts.push([font(big-1), p.P, "• "+li.textContent, big+5]));
+  return parts.flatMap(([f,color,text,lh]) => { c.font = f; return lines(c,text,width).map(t => ({f,color,t,lh})); });
+}
+const writeRows = (c,rows,x,y) => { c.textBaseline = "top"; rows.forEach(r => { c.font = r.f; c.fillStyle = r.color; c.fillText(r.t,x,y); y += r.lh; }); };
+const SIZES = {1920:16e6, 2560:28e6, 3840:45e6};
+function recordFrame(){
+  if (!rec || !three) return;
+  const c = recCtx, W = recCanvas.width, H = recCanvas.height, p = ink(), shot = three.shot(W,H);
+  c.setTransform(1,0,0,1,0,0);
+  c.drawImage(shot.canvas,0,0,W,H);
+  c.setTransform(W/1280,0,0,W/1280,0,0);
+  drawTags(c, shot.tags, 0);
   if (!$("callout").hidden){
-    const r = $("callout").getBoundingClientRect(), x = r.left-base.left, y0 = r.top-base.top, bw = r.width;
-    c.fillStyle = "rgba(16,33,63,.95)"; c.fillRect(x,y0,bw,r.height);
-    c.fillStyle = "#4cc3ff"; c.font = "bold 14px system-ui,sans-serif"; const y = wrap(c,$("coTitle").textContent,x+10,y0+8,bw-20,18);
-    c.fillStyle = "#e8eefb"; c.font = "12px system-ui,sans-serif"; wrap(c,$("coText").textContent,x+10,y+4,bw-20,15);
+    const rows = explanation(c, 372, $("coTitle").textContent, 14);
+    const height = Math.min(660, rows.reduce((a,r) => a+r.lh, 0) + 24);
+    c.fillStyle = p.call; c.fillRect(16,16,400,height);
+    c.strokeStyle = p.acc; c.lineWidth = 2; c.strokeRect(16,16,400,height);
+    c.save(); c.beginPath(); c.rect(16,16,400,height); c.clip(); writeRows(c,rows,30,28); c.restore();
   }
-  c.fillStyle = "rgba(11,18,32,.85)"; c.fillRect(0,stage.clientHeight-22,stage.clientWidth,22);
-  c.fillStyle = "#e8eefb"; c.font = "11px system-ui,sans-serif";
-  c.fillText(impact().map(([n,l,t]) => ["✔","⚠","✖"][l]+" "+n).join("   "),8,stage.clientHeight-17,stage.clientWidth-16);
-  c.restore();
-  const s = Math.floor((performance.now()-recStart)/1000);
-  $("record").textContent = "■ Stop ("+s+"s)";
-  if (s >= 600) rec.stop();
+  c.fillStyle = p.tag; c.fillRect(0,692,1280,28);
+  c.textBaseline = "top"; c.fillStyle = p.ink; c.font = font(13,true); c.fillText("Created by Soft Mania",14,699);
+  c.font = font(12); c.fillText(impact().map(([n,l]) => ["✔","⚠","✖"][l]+" "+n).join("    "),190,700,1076);
+  const secs = Math.floor((performance.now()-recStart)/1000);
+  $("record").textContent = "■ Stop ("+secs+"s)";
+  if (secs >= 600) rec.stop();
 }
 function startRecording(){
-  const gl = stage.querySelector("canvas"), note = $("recnote");
-  if (!gl || !window.MediaRecorder || !gl.captureStream){ note.textContent = "This browser does not support recording."; return; }
+  const note = $("recnote");
   recCanvas = document.createElement("canvas");
-  const k = Math.min(1.5, 1600/stage.clientWidth);
-  recCanvas.width = Math.round(stage.clientWidth*k/2)*2; recCanvas.height = Math.round(stage.clientHeight*k/2)*2;
+  if (!three || !window.MediaRecorder || !recCanvas.captureStream){ note.textContent = "This browser does not support recording."; return; }
+  const W = +$("quality").value, H = W*9/16;
+  recCanvas.width = W; recCanvas.height = H;
   recCtx = recCanvas.getContext("2d");
   const stream = recCanvas.captureStream(30);
+  stream.getVideoTracks().forEach(t => t.contentHint = "detail");
   if (audio()){
     soundTap = soundTap || ac.createMediaStreamDestination(); output().connect(soundTap);
     soundTap.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   }
-  const type = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm","video/mp4"].find(t => MediaRecorder.isTypeSupported(t));
+  // high-profile formats first; baseline H.264 cannot carry HD properly
+  const types = ["video/mp4;codecs=avc1.640033,mp4a.40.2","video/mp4;codecs=avc1.4d0033,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm","video/mp4"].filter(t => MediaRecorder.isTypeSupported(t));
   chunks = [];
-  rec = new MediaRecorder(stream, type ? {mimeType:type, videoBitsPerSecond:5e6} : undefined);
-  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-  rec.onstop = finishRecording;
-  rec.start(1000); recStart = performance.now(); note.textContent = "Recording… (3D view, labels, callout, sound)";
+  for (const type of types.length ? types : [""]){
+    try {
+      rec = new MediaRecorder(stream, {...(type && {mimeType:type}), videoBitsPerSecond:SIZES[W], audioBitsPerSecond:192000});
+      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = finishRecording;
+      recStart = performance.now(); recordFrame(); rec.start(1000);
+      break;
+    } catch (e){ rec = null; }
+  }
+  note.textContent = rec ? "Recording "+W+"×"+H+"… (3D view, labels, explanation, sound)" : "Could not start recording. Try 1080p.";
 }
 let lastVideo = null;
 function finishRecording(){
@@ -1200,9 +1276,10 @@ $("save").onclick = async () => {
   try {
     const d = window.claude && await window.claude.use("downloads");
     if (!d){ note.textContent = "Downloads are not available in this view. Open the page on claude.ai and try again."; return; }
+    
     await d.save({filename:lastVideo.name, data:lastVideo.blob});
     note.textContent = "Saved: "+lastVideo.name;
-  } catch (e){ note.textContent = e && e.code === "declined" ? "Save cancelled." : "Could not save ("+((e && e.code) || "error")+")."; }
+  } catch (e){ note.textContent = e && e.code === "too_large" ? "This video is too large for this app. Open the page in a computer browser, or record a shorter clip." : e && e.code === "declined" ? "Save cancelled." : "Could not save ("+((e && e.code) || "error")+")."; }
 };
 $("static").onclick = () => { if (replay) continueLive(); captain = shUp()[0]; staticCap = true; say("Static captain: SH-"+(captain+1), "Manual disaster recovery. There are no elections; if this captain fails, the cluster stops. Revert to dynamic once the majority returns.", "recover", ["sh"+captain]); };
 $("healall").onclick = () => { if (replay) continueLive(); demo = null; script = []; Object.keys(LABEL).filter(isDown).forEach(recoverC); };
@@ -1298,13 +1375,13 @@ function historyUI(){
   if (replay) open.add(String(replay.run.id));
   // a new (or the latest) scenario starts expanded
   if (runs.length && shownRun !== runs[0].id){ shownRun = runs[0].id; open.add(String(shownRun)); }
-  $("history").innerHTML = runs.length ? runs.map(r => '<details data-id="'+r.id+'"'+(open.has(String(r.id)) ? " open" : "")+"><summary><b>"+esc(r.names.join(" + ") || "Scenario")+"</b><br><small>"+esc(r.when)+" · "+r.steps.length+" steps</small></summary><ol>"+
+  $("history").innerHTML = runs.length ? runs.map(r => '<details data-id="'+r.id+'"'+(open.has(String(r.id)) ? " open" : "")+"><summary><b>"+esc(r.names.join(" + ") || "Scenario")+"</b><br><small>"+esc(r.when)+" · "+r.steps.length+" steps</small></summary><button data-zip=\""+r.id+"\">⬇ All steps as pictures (.zip)</button><ol>"+
     r.steps.map((s,i) => '<li><button data-run="'+r.id+'" data-step="'+i+'"'+(replay && replay.run.id === r.id && replay.i === i ? ' class="cur" aria-current="step"' : "")+">"+(i+1)+". "+esc(s.title)+"</button></li>").join("")+"</ol></details>").join("")
     : "<small>Nothing yet. Fail a component and every step will be listed here.</small>";
   $("clearhist").hidden = !runs.length;
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-$("history").onclick = e => { const b = e.target.closest("button[data-run]"); if (b) view(+b.dataset.run, +b.dataset.step); };
+$("history").onclick = e => { const z = e.target.closest("button[data-zip]"); if (z) return saveRun(+z.dataset.zip); const b = e.target.closest("button[data-run]"); if (b) view(+b.dataset.run, +b.dataset.step); };
 $("rprev").onclick = $("coPrev").onclick = () => { if (replay){ replay.playing = false; replayMove(-1); } };
 $("rnext").onclick = () => { if (replay){ replay.playing = false; replayMove(1); } };
 $("rplay").onclick = $("coPlay").onclick = playPause;
@@ -1315,6 +1392,132 @@ $("clearhist").onclick = () => {
   exitReplay(); runs = []; curRun = null; persist(); histDirty = true; $("clearhist").textContent = "Clear history";
 };
 
+/* ---------- step pictures ---------- */
+let exporting = false, still = false;
+/* one picture: header, the 3D view (rendered at full resolution) with labels, then the explanation underneath */
+async function picture(counter, outW, snap){
+  if (snap && three){ still = true; three(0); still = false; }
+  const k = outW/1280, c = document.createElement("canvas").getContext("2d"), p = ink(), header = 44;
+  const rows = explanation(c, 1240, counter+"  "+$("coTitle").textContent, 17);
+  const caption = rows.reduce((a,r) => a+r.lh, 0) + 32, view3d = three ? 720 : 0;
+  c.canvas.width = outW; c.canvas.height = Math.round((header+view3d+caption)*k);
+  c.scale(k,k); c.textBaseline = "top";
+  c.fillStyle = p.panel; c.fillRect(0,0,1280,header+view3d+caption);
+  c.fillStyle = p.ink; c.font = font(18,true); c.fillText("Splunk Enterprise Failover Simulator  ·  Created by Soft Mania",20,13);
+  if (three){
+    const shot = three.shot(outW, outW*9/16);
+    c.imageSmoothingQuality = "high";
+    c.drawImage(shot.canvas,0,header,1280,720);
+    c.save(); c.beginPath(); c.rect(0,header,1280,720); c.clip(); drawTags(c, shot.tags, header); c.restore();
+  }
+  writeRows(c, rows, 20, header+view3d+16);
+  return new Promise(done => c.canvas.toBlob(done,"image/png"));
+}
+/* a plain (uncompressed) zip, so all pictures download as one file */
+function zip(files){
+  const table = Array.from({length:256}, (_,n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc = d => { let v = ~0; for (let i = 0; i < d.length; i++) v = table[(v ^ d[i]) & 255] ^ (v >>> 8); return ~v >>> 0; };
+  const rec = list => { const b = []; list.forEach(([v,n]) => { for (let i = 0; i < n; i++) b.push((v >>> (8*i)) & 255); }); return new Uint8Array(b); };
+  const body = [], dir = []; let at = 0;
+  files.forEach(f => {
+    const name = new TextEncoder().encode(f.name), sum = crc(f.data), n = f.data.length;
+    const common = [[20,2],[0x800,2],[0,2],[0,2],[0x5921,2],[sum,4],[n,4],[n,4],[name.length,2],[0,2]];
+    body.push(rec([[0x04034b50,4],...common]), name, f.data);
+    dir.push(rec([[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[at,4]]), name);
+    at += 30+name.length+n;
+  });
+  const size = dir.reduce((a,d) => a+d.length, 0);
+  return new Blob([...body, ...dir, rec([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[at,4],[0,2]])], {type:"application/zip"});
+}
+async function offer(filename, data){
+  const note = t => $("picnote").textContent = t;
+  try {
+    const d = window.claude && await window.claude.use("downloads");
+    if (!d) return note("Downloads are not available in this view. Open the page on claude.ai and try again.");
+    await d.save({filename, data});
+    note("Saved: "+filename);
+  } catch (e){ note(e && e.code === "declined" ? "Save cancelled." : "Could not save ("+((e && e.code) || "error")+")."); }
+}
+const slug = t => t.replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"").slice(0,40).toLowerCase() || "step";
+async function saveStep(){
+  if (exporting) return;
+  exporting = true;
+  try {
+    const n = replay ? "Step "+(replay.i+1)+" of "+replay.run.steps.length+":" : "";
+    await offer("softmania-"+(replay ? String(replay.i+1).padStart(2,"0")+"-" : "")+slug($("coTitle").textContent)+".png", await picture(n, 3840));
+  } finally { exporting = false; }
+}
+async function saveRun(id){
+  const run = runs.find(r => r.id === id); if (!run || exporting) return;
+  const back = replay && {id:replay.run.id, i:replay.i};
+  exporting = true;
+  const files = [];
+  try {
+    for (let i = 0; i < run.steps.length; i++){
+      view(id,i); replay.playing = false;
+      $("picnote").textContent = "Making picture "+(i+1)+" of "+run.steps.length+"…";
+      const blob = await picture("Step "+(i+1)+" of "+run.steps.length+":", 2560, true);
+      files.push({name:String(i+1).padStart(2,"0")+"-"+slug(run.steps[i].title)+".png", data:new Uint8Array(await blob.arrayBuffer())});
+    }
+    if (back) view(back.id, back.i); else exitReplay();
+    await offer("softmania-"+slug(run.names.join("-"))+"-steps.zip", zip(files));
+  } finally { exporting = false; }
+}
+$("coShot").onclick = $("shot").onclick = saveStep;
+
+/* ---------- second screen: this window controls, the other one mirrors it ---------- */
+const isDisplay = () => document.body.classList.contains("display");
+const channel = window.BroadcastChannel ? new BroadcastChannel("softmania-splunk-sim") : null;
+let displaySeen = 0, sentAt = 0, helloAt = 0, heard = 0, mirrorPaused = false;
+function post(msg){
+  if (channel) return channel.postMessage(msg);
+  try { localStorage.setItem("softmania-sync", JSON.stringify({...msg, n:Math.random()})); } catch (e) {}
+}
+function receive(m){
+  if (!m) return;
+  if (m.type === "hello"){ if (!isDisplay()){ displaySeen = performance.now(); sentAt = 0; } return; }
+  if (m.type !== "state" || !isDisplay()) return;
+  heard = performance.now(); mirrorPaused = m.paused;
+  restore(m.s);
+  $("coTitle").textContent = m.title; $("coText").innerHTML = m.text; $("coExample").innerHTML = m.example;
+  $("callout").hidden = m.hidden; $("callout").className = m.warn;
+  if (m.camSerial !== camSerial){ camSerial = m.camSerial; }
+  camFocus = m.camFocus; $("showload").checked = m.showload; $("followcam").checked = m.followcam;
+  if (m.light !== isLight()) setTheme(m.light);
+}
+if (channel) channel.onmessage = e => receive(e.data);
+else addEventListener("storage", e => { if (e.key === "softmania-sync" && e.newValue) receive(JSON.parse(e.newValue)); });
+function syncSend(){
+  const now = performance.now();
+  if (displaySeen && now-displaySeen < 70000 && now-sentAt > 150){
+    sentAt = now;
+    post({type:"state", s:snapshot(), title:$("coTitle").textContent, text:$("coText").innerHTML, example:$("coExample").innerHTML,
+      hidden:$("callout").hidden, warn:$("callout").className, camFocus, camSerial, paused, showload:$("showload").checked, followcam:$("followcam").checked, light:isLight()});
+  }
+  const linked = displaySeen && now-displaySeen < 70000;
+  const text = linked ? "✔ Display window connected" : "No display window connected";
+  if ($("linkstate").textContent !== text) $("linkstate").textContent = text;
+}
+function mirrorFrame(dt){
+  if (performance.now()-helloAt > 1500){ helloAt = performance.now(); post({type:"hello"}); }
+  if (!mirrorPaused) clock += dt;
+  jobs = jobs.filter(j => { if (clock < j.end) return true; j.b.c[j.to] = j.type === "build" ? "S" : j.as; return false; });
+  const text = !heard ? "Waiting for the control window… keep it open in this same browser." : performance.now()-heard > 70000 ? "Control window lost. Reopen it to resume." : "";
+  if ($("waiting").textContent !== text) $("waiting").textContent = text;
+}
+function beDisplay(){ document.body.classList.add("display"); $("flowsnd").checked = false; soundOn = false; }
+$("asdisplay").onclick = () => { exitReplay(); beDisplay(); };
+$("leavedisplay").onclick = () => { document.body.classList.remove("display"); history.replaceState(null,"",location.pathname); $("reset").onclick(); };
+function setTheme(light){
+  document.body.classList.toggle("light", light);
+  $("theme").textContent = light ? "🌙 Dark theme" : "☀ Light theme";
+  if (three) three.theme();
+  sentAt = 0;
+  try { localStorage.setItem("softmania-theme", light ? "light" : "dark"); } catch (e) {}
+}
+$("theme").onclick = () => setTheme(!isLight());
+$("hide3d").onchange = e => document.body.classList.toggle("nostage", e.target.checked);
+
 reset();
 try { three = build3D(); }
 catch (err) {
@@ -1322,9 +1525,16 @@ catch (err) {
   m.textContent = "The 3D view could not load (WebGL or three.js). Buttons, tables and the log still work.";
   stage.prepend(m);
 }
+try { if (localStorage.getItem("softmania-theme") === "light") setTheme(true); } catch (e) {}
+if (location.hash === "#display") beDisplay();
 let last = performance.now();
 function frame(now){
   const dt = Math.min(.05, (now-last)/1000); last = now;
+  if (isDisplay()){
+    mirrorFrame(dt); ui(); refreshInfo();
+    if (three) three(mirrorPaused ? 0 : dt);
+    return requestAnimationFrame(frame);
+  }
   if (!paused) tick(dt);
   capture();
   if (!replay && curRun && curRun.steps.length > 1 && curRun.steps.length !== lastDiffAt){
@@ -1332,11 +1542,15 @@ function frame(now){
     const d = changes(curRun.steps[lastDiffAt-2].state, curRun.steps[lastDiffAt-1].state), ex = curRun.steps[lastDiffAt-1].example;
     if (d.length) $("coExample").innerHTML = ex+"<ul>"+d.slice(0,6).map(x => "<li>"+x+"</li>").join("")+(d.length > 6 ? "<li>and "+(d.length-6)+" more</li>" : "")+"</ul>";
   }
-  ui(); historyUI(); tierUI(); activityUI(); refreshInfo(); crackle(); flowSound(); loadPanel();
+  ui(); historyUI(); tierUI(); activityUI(); if (!exporting) syncSend(); refreshInfo(); crackle(); flowSound(); loadPanel();
   const busy = !script.length && (clock < busyUntil || jobs.length > 0);
   $("coNext").hidden = !$("stepmode").checked || (!script.length && (down.cm || (announced && peers.every(p => p.alive === p.known))));
   $("coNext").disabled = busy || (goNext && !script.length);
   $("coNext").textContent = busy ? "⏳ wait…" : "Next ▶";
+  // story finished while zoomed in: the button takes you back to the overview
+  const over = !replay && $("coNext").hidden && camFocus && !$("callout").hidden;
+  $("coNext").dataset.over = over ? "1" : "";
+  if (over){ $("coNext").hidden = false; $("coNext").disabled = false; $("coNext").textContent = "Overview ⌂"; }
   if (replay){ $("coNext").hidden = false; $("coNext").disabled = replay.i >= replay.run.steps.length-1; $("coNext").textContent = "Next ▶"; }
   $("cut").textContent = netCut ? "🔌 Restore network" : "✂ Cut IHF→Indexer network";
   if (three) { three(paused ? 0 : dt); recordFrame(); }
