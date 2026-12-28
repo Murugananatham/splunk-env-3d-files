@@ -41,6 +41,10 @@ button:hover{border-color:var(--acc)}
 #loads{font-size:12px}
 #loads div{display:grid;grid-template-columns:64px 1fr 1fr;gap:6px;align-items:center;margin:3px 0}
 #loads .bar{width:100%}
+ #impact th{text-align:left}#impact td{text-align:left;padding:2px 6px}.l0{color:var(--S)}.l1{color:var(--P)}.l2{color:var(--bad)}
+button.dead{border-color:var(--bad);color:var(--bad)}
+#preview{width:100%;margin-top:6px;border-radius:8px}
+#custom{margin:6px 0}#custom summary{cursor:pointer}#custom label{font-size:12px}
 #legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--dim);background:#0b1220cc;padding:6px 9px;border-radius:7px;pointer-events:none}
 #legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 9px}
 #side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px}
@@ -62,10 +66,10 @@ th{color:var(--dim);font-weight:500}
   <div id="stage">
     <div id="legend"><i style="background:var(--P)"></i>Primary<i style="background:var(--S)"></i>Searchable<i style="background:var(--N)"></i>Non-searchable<br>Drag = rotate, scroll = zoom, click = details</div>
     <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><h2 id="coTitle"></h2><p id="coText"></p><button id="coNext">Next ▶</button></div>
-    <div id="info" role="dialog" aria-label="Component details" hidden><button id="infoClose" aria-label="Close">✕</button><div id="infoBody"></div></div>
+    <div id="info" role="dialog" aria-label="Component details" hidden><button id="infoClose" aria-label="Close">✕</button><div id="infoBody"></div><button id="infoFail">Fail / Recover</button></div>
   </div>
   <div id="side">
-    <h1>Splunk Indexer Cluster</h1>
+    <h1>Splunk Enterprise Environment</h1>
     <div class="row chips" id="chips"></div>
     <div class="row">
       <button id="f0"></button><button id="f1"></button><button id="f2"></button>
@@ -81,7 +85,14 @@ th{color:var(--dim);font-weight:500}
       <label><input type="checkbox" id="flowsnd" checked> Flow sound</label>
     </div>
     <div id="loads" hidden></div>
+    <div class="row"><button data-k="cm"></button><button data-k="hf0"></button><button data-k="hf1"></button><button data-k="syslog"></button><button data-k="sh0"></button><button data-k="sh1"></button><button data-k="sh2"></button><button data-k="dep"></button><button data-k="lm"></button><button data-k="mc"></button><button data-k="ds"></button></div>
+    <div class="row"><select id="combo" aria-label="Combined failure demo"><option value="">Combination demo…</option><option value="cmidx">CM + 1 indexer</option><option value="hfidx">IHF-1 + 2 indexers</option><option value="shm">2 search heads</option><option value="allidx">3 indexers (back pressure)</option><option value="mgmt">LM + MC + DS + Deployer</option><option value="dr">CM + IDX-2 + SH-1 + LM</option></select><button id="healall">↻ Recover all</button><button id="static" hidden>Static captain</button></div>
+    <details id="custom"><summary>Custom combination</summary><div class="row"><label><input type="checkbox" value="idx0">IDX-1</label><label><input type="checkbox" value="idx1">IDX-2</label><label><input type="checkbox" value="idx2">IDX-3</label><label><input type="checkbox" value="cm">Cluster Manager</label><label><input type="checkbox" value="hf0">IHF-1</label><label><input type="checkbox" value="hf1">IHF-2</label><label><input type="checkbox" value="syslog">Syslog server</label><label><input type="checkbox" value="sh0">SH-1</label><label><input type="checkbox" value="sh1">SH-2</label><label><input type="checkbox" value="sh2">SH-3</label><label><input type="checkbox" value="dep">Deployer</label><label><input type="checkbox" value="lm">License Manager</label><label><input type="checkbox" value="mc">Monitoring Console</label><label><input type="checkbox" value="ds">Deployment Server</label></div><button id="runcustom">▶ Run selected</button></details>
+    <div class="row"><button id="record">● Record</button><button id="save" hidden>⬇ Save video</button></div>
+    <small id="recnote"></small><video id="preview" controls playsinline hidden></video>
     <div id="now" aria-live="polite"></div>
+    <h1 style="margin-top:14px;font-size:14px">Impact</h1>
+    <table id="impact"></table>
     <h1 style="margin-top:14px;font-size:14px">Bucket copies</h1>
     <table id="tbl"></table>
     <h1 style="margin-top:14px;font-size:14px">Cluster manager log</h1>
@@ -99,7 +110,7 @@ let RF = 3, peers, buckets, clock = 0, busyUntil = 0, jobs = [], gen = 1, paused
 let hfq = 0, netCut = false, qStage = 0, goNext = false, said = 0;
 const reachable = () => netCut ? [] : [0,1,2].filter(i => peers[i].alive);
 function reset(){
-  clock = 0; busyUntil = 0; jobs = []; gen = 1; demo = null; needRebalance = false; announced = true; hfq = 0; netCut = false; qStage = 0; goNext = false;
+  clock = 0; busyUntil = 0; jobs = []; gen = 1; demo = null; needRebalance = false; announced = true; hfq = 0; netCut = false; qStage = 0; goNext = false; down = {}; captain = 0; election = 0; staticCap = false; violation = false; script = [];
   // alive = real state of the server, known = what the manager believes
   peers = [0,1,2].map(() => ({alive:true, known:true, since:0}));
   buckets = [];
@@ -142,6 +153,7 @@ function recover(i){
 
 /* The manager looks at the cluster and does ONE kind of fix at a time. */
 function manage(){
+  if (down.cm) return 0.3;
   // 1. membership changes
   for (let i = 0; i < 3; i++){
     const p = peers[i];
@@ -230,6 +242,7 @@ const excessList = () => buckets.filter(b => count(b,"PSN") > RF);
 
 /* Intermediate forwarder queues: they fill when no indexer can be reached. */
 function queues(dt){
+  if (!hfUp().length) return;
   if (!reachable().length){
     hfq = Math.min(100, hfq + dt*7);
     if (qStage === 0){ qStage = 1; say("Queue fill aagudhu (1/3)", "IHF aala endha indexer kum anupa mudiyala. Output queue (tcpout) la data serndhu nikkudhu. useACK=true, so ack varaadha data um wait queue la irukkum.", "block"); }
@@ -247,14 +260,14 @@ function tick(dt){
     if (peers[j.to].alive && (j.from === undefined || peers[j.from].alive)) j.b.c[j.to] = j.type === "build" ? "S" : j.as;
     return false;
   });
-  queues(dt);
+  queues(dt); tierTick();
   const step = $("stepmode").checked;
   if (clock >= busyUntil && (!step || goNext)){
     const before = said, wait = manage();
     busyUntil = clock + wait;
     if (said === before && announced && peers.every(p => p.alive === p.known)) goNext = false;
   }
-  if (demo && clock >= demo.at && announced && !jobs.length){
+  if (demo && clock >= demo.at && (announced || down.cm) && !jobs.length && !script.length && !election){
     const act = demo.steps.shift();
     if (!act) demo = null; else { act(); demo.at = clock + 5; }
   }
@@ -275,7 +288,8 @@ function ui(){
     buckets.map(b => "<tr><th>B"+b.id+"</th>"+b.c.map((v,i) =>
       '<td class="'+(v?"c"+v:"")+(peers[i].alive?"":" off")+'">'+(v ? {P:"Primary",S:"Search",N:"Non-srch"}[v] : "–")+"</td>").join("")+"</tr>").join("");
 }
-[0,1,2].forEach(i => $("f"+i).onclick = () => { demo = null; peers[i].alive ? fail(i) : recover(i); });
+[0,1,2].forEach(i => $("f"+i).onclick = () => toggle("idx"+i));
+document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => toggle(b.dataset.k));
 $("pause").onclick = () => paused = !paused;
 $("reset").onclick = () => { paused = false; reset(); lastUI = ""; };
 $("rf").onchange = e => { RF = +e.target.value; paused = false; reset(); lastUI = ""; };
@@ -287,21 +301,140 @@ $("excess").onclick = () => {
   });
   say("Excess copies removed", list(ids)+" : idhu manual step (splunk remove excess-buckets). Manager thaana delete pannadhu.");
 };
-$("coNext").onclick = () => { goNext = true; sfx("click"); };
+$("coNext").onclick = () => { sfx("click"); if (script.length) nextScript(); else goNext = true; };
 $("coClose").onclick = () => $("callout").hidden = true;
 $("cut").onclick = () => {
   netCut = !netCut;
   say(netCut ? "✂ Network cut: IHF → Indexers" : "Network restored", netCut ? "Indexers um cluster manager um nalla irukkanga; IHF lendhu varra paadhai mattum illa. IHF queue enna aagudhu nu paaru." : "IHF thirumba indexers ku connect aagi queue ah drain panna aarambikkum.", netCut ? "fail" : "recover");
 };
-$("demo").onclick = () => {
+$("demo").onclick = () => fullDemo();
+
+/* ---------- search tier, management nodes, combined failures ---------- */
+const LABEL = {idx0:"IDX-1",idx1:"IDX-2",idx2:"IDX-3",cm:"Cluster Manager",hf0:"IHF-1",hf1:"IHF-2",syslog:"Syslog server",
+  sh0:"SH-1",sh1:"SH-2",sh2:"SH-3",dep:"Deployer",lm:"License Manager",mc:"Monitoring Console",ds:"Deployment Server"};
+let down = {}, captain = 0, election = 0, staticCap = false, violation = false, script = [], scriptAt = 0;
+const isDown = k => k.startsWith("idx") ? !peers[+k[3]].alive : !!down[k];
+const shUp = () => [0,1,2].filter(i => !down["sh"+i]);
+const hfUp = () => [0,1].filter(i => !down["hf"+i]);
+const flowing = () => reachable().length > 0 && hfq < 100 && hfUp().length > 0;
+function tell(steps, kind){ const [first,...rest] = steps; say(first[0], first[1], kind); script = rest; scriptAt = clock + 5; }
+function nextScript(){ const s = script.shift(); if (!s) return; if (s[2]) s[2](); say(s[0], s[1]); scriptAt = clock + 5; }
+
+function failureSteps(k){
+  if (k.startsWith("sh")){
+    const up = shUp(), was = captain === +k[2], name = LABEL[k];
+    if (!up.length) return [["✖ Ella search heads um down","Users search panna mudiyadhu, alerts um illa. Indexing mattum continue aagum."]];
+    if (up.length < 2) return [[name+" down: majority poiduchu","3 la 2 members venum. Ippo "+up.length+" thaan, so dynamic captain elect panna mudiyadhu."],
+      ["⚠ Enna nikkum?","Scheduled searches, alerts nikkum. Meedhi irukka SH la ad hoc search seiyalaam."],
+      ["Recovery vazhi","Members ah thirumba kondu vaanga. Mudiyalana disaster recovery ku mattum 'Static captain' button (manual). KV Store write adhu vandhaalum thirumbaadhu."]];
+    if (was) return [["Captain "+name+" crash","Meedhi 2 members majority, so pudhu captain election nadakkum."],
+      ["Election nadakkudhu","Real life la 1-2 nimisham aagalaam. Adhu varaikum ad hoc searches mattum."]];
+    return [[name+" (member) down","Captain ("+(captain < 0 ? "none" : "SH-"+(captain+1))+") appadiye irukkaar. Meedhi members jobs ah eduthukkuranga."],
+      ["Impact","Search capacity kuraiyum. Load balancer users ah matha SH ku anupum."]];
+  }
+  if (k === "cm") return [["Cluster Manager down","Indexing um search um continue aagum. Forwarders kadaisiya vaangina peer list ah use pannum."],
+    ["Aabathu enna?","Ippo oru indexer um fail aana bucket fixup panna yaarum illa: primary reassign nadakkaadhu, search results partial aagum."],
+    ["Fix","Manager ah restart pannunga, illa standby manager ku maarunga."]];
+  if (k.startsWith("hf")){
+    if (!hfUp().length) return [["✖ Rendu IHF um down","Forwarders anupa idam illa. UFs block aagi file reading ah pause pannum."],["Data enna aagum?","Files disk la irukkum varaikum IHF thirumba vandhadhum vittu vecha edathula irundhu padikkum."]];
+    return [[LABEL[k]+" down","Universal Forwarders auto load balancing la innoru IHF ku maaridum."],["Impact","Meedhi IHF oda CPU, network load adhigam aagum. Single point ah aagiduchu."]];
+  }
+  if (k === "syslog") return [["Syslog server down","Router, switch UDP syslog anupikitte irukkum, aana vaanga aal illa."],["⚠ Data loss","UDP la retry kidaiyaadhu, so indha neram logs poiduchu. Linux/Windows data bathikkaadhu. Fix: 2 syslog servers + load balancer."]];
+  if (k === "dep") return [["Deployer down","Search head cluster normal ah odum."],["Impact","SHC members ku pudhu apps / config bundle push panna mudiyadhu."]];
+  if (k === "ds") return [["Deployment Server down","UFs, IHFs kitta irukka apps oda data anupikitte irukkum."],["Impact","Pudhu config, app update, pudhu client onboarding nikkum."]];
+  if (k === "mc") return [["Monitoring Console down","Data flow um search um bathikkaadhu."],["Impact","Health dashboards, MC alerts theriyaadhu. Vera problem vandha kandupidikka late aagum."]];
+  return [["License Manager down","Udane edhuvum nikkaadhu. License peers ku 72 hours grace irukku."],
+    ["⏩ 72 hours kazhichu","Peers violation la. Indexing continue aagum; search block aagudha nu license type, volume porutthu irukku. LM thirumba connect aagura varaikum indha nilamai.",() => violation = true]];
+}
+
+function setCaptainAfter(){
+  const up = shUp();
+  if (staticCap && down["sh"+captain]) { staticCap = false; captain = -1; }
+  if (staticCap) return;
+  if (up.length < 2){ captain = -1; election = 0; }
+  else if (captain < 0 || down["sh"+captain]){ captain = -1; election = election || clock + 4; }
+}
+function failC(k){
+  if (isDown(k)) return;
+  if (k.startsWith("idx")){ fail(+k[3]);
+    if (down.cm) script = [["⚠ Manager um down!","Indha peer oda primaries ah yaarum reassign panna maattaanga. Andha buckets search la varaadhu; manager thirumba vandha piragu thaan fixup."]];
+    else script = [];
+    scriptAt = clock + 5; return; }
+  down[k] = true;
+  const steps = failureSteps(k);
+  if (k.startsWith("sh")) setCaptainAfter();
+  if (k === "cm") jobs = [];
+  tell(steps, "fail");
+}
+function recoverC(k){
+  if (!isDown(k)) return;
+  script = [];
+  if (k.startsWith("idx")) return recover(+k[3]);
+  delete down[k];
+  let extra = "";
+  if (k.startsWith("sh")){
+    if (staticCap && shUp().length >= 2){ staticCap = false; extra = " Majority vandhaachu: static captain lendhu dynamic captain ku thirumba maathanum."; captain = -1; }
+    setCaptainAfter();
+  }
+  if (k === "cm"){ announced = false; busyUntil = clock + 3; extra = " Peers thirumba register aaga oru quiet period wait pannum, apram pending fixup ah seiyum."; }
+  if (k === "lm"){ violation = false; extra = " Peers thirumba connect aagi violation neengum."; }
+  if (k === "syslog") extra = " Pudhu logs varum; down time la UDP la ponadhu thirumba varaadhu.";
+  say(LABEL[k]+" recovered", "Thirumba online."+extra, "recover");
+}
+const toggle = k => { demo = null; isDown(k) ? recoverC(k) : failC(k); };
+function tierTick(){
+  if (election && clock >= election){
+    election = 0; captain = shUp()[0];
+    say("✔ Pudhu captain: SH-"+(captain+1), "Majority vote la elect aayiduchu. Scheduled searches thirumba odum.", "done");
+  }
+  if (!$("stepmode").checked && script.length && clock >= scriptAt) nextScript();
+}
+
+function impact(){
+  const h = health(), sh = shUp().length, r = [];
+  const add = (name,level,text) => r.push([name,level,text]);
+  if (!hfUp().length) add("Ingestion",2,"Ninnuduchu: IHF illa");
+  else if (!reachable().length) add("Ingestion",2,hfq >= 100 ? "Back pressure: ninnuduchu" : "Queue fill aagudhu");
+  else if (down.syslog) add("Ingestion",1,"Network device logs loss");
+  else if (hfUp().length < 2 || reachable().length < 3) add("Ingestion",1,"Odudhu, capacity kammi");
+  else add("Ingestion",0,"Normal");
+  if (!sh) add("Search",2,"Search head illa");
+  else if (!h.all) add("Search",2,down.cm ? "Partial results (manager illa)" : "Partial results");
+  else if (violation) add("Search",1,"License violation: block aagalaam");
+  else add("Search",sh < 3 ? 1 : 0,sh < 3 ? "Capacity kammi" : "Full results");
+  add("Alerts / scheduled", captain >= 0 ? 0 : election ? 1 : 2, captain >= 0 ? "Captain SH-"+(captain+1)+(staticCap ? " (static)" : "") : election ? "Election nadakkudhu" : "Nikkum");
+  add("Bucket protection", down.cm ? 1 : h.sf && h.rf ? 0 : 1, down.cm ? "Fixup nadakkaadhu" : h.sf && h.rf ? "SF, RF met" : "SF/RF met illa");
+  const cfg = [down.ds && "forwarders", down.dep && "search heads", down.cm && "indexers"].filter(Boolean);
+  add("Config push", cfg.length ? 1 : 0, cfg.length ? "Illa: "+cfg.join(", ") : "Normal");
+  add("Monitoring", down.mc ? 1 : 0, down.mc ? "Visibility illa" : "Normal");
+  add("License", violation ? 2 : down.lm ? 1 : 0, violation ? "Violation" : down.lm ? "72h grace" : "Normal");
+  return r;
+}
+let impactHTML = "";
+function tierUI(){
+  const html = impact().map(([n,l,t]) => '<tr><th>'+n+'</th><td class="l'+l+'">'+["✔","⚠","✖"][l]+" "+t+"</td></tr>").join("");
+  if (html !== impactHTML) $("impact").innerHTML = impactHTML = html;
+  document.querySelectorAll("[data-k]").forEach(b => { const d = isDown(b.dataset.k); b.classList.toggle("dead",d); const t = (d ? "↻ " : "✖ ")+LABEL[b.dataset.k]; if (b.textContent !== t) b.textContent = t; });
+  $("static").hidden = !(captain < 0 && !election && shUp().length === 1);
+}
+
+const COMBOS = {cmidx:["cm","idx0"], hfidx:["hf0","idx0","idx1"], shm:["sh0","sh1"], allidx:["idx0","idx1","idx2"], mgmt:["lm","mc","ds","dep"], dr:["cm","idx1","sh0","lm"]};
+function runList(keys){
   paused = false; reset(); lastUI = "";
-  demo = {at: clock+2, steps:[() => fail(0), () => recover(0), () => fail(1), () => fail(2), () => recover(1), () => recover(2)]};
-};
+  demo = {at: clock+1, steps: keys.map(k => () => failC(k))};
+}
+function fullDemo(){
+  paused = false; reset(); lastUI = "";
+  const steps = [];
+  ["idx0","cm","hf0","syslog","sh0","dep","lm","mc","ds"].forEach(k => steps.push(() => failC(k), () => recoverC(k)));
+  demo = {at: clock+2, steps};
+}
 
 /* ---------- CPU / memory (simulated) ---------- */
 function load(key){
   const wob = n => Math.sin(clock*1.7+n*2.1)*3, live = reachable().length;
   let cpu, mem;
+  if (isDown(key)) return [0,0];
   if (key.startsWith("idx")){
     const i = +key[3]; if (!peers[i].alive) return [0,0];
     const work = jobs.filter(j => j.to === i || j.from === i).length;
@@ -309,7 +442,9 @@ function load(key){
     cpu = 8 + 24*share + Math.min(35, work*9) + wob(i); mem = 30 + 9*share + Math.min(20, work*4) + wob(i+4)/2;
   } else if (key === "cm"){ cpu = 9 + Math.min(55, jobs.length*9) + (peers.some(p => p.alive !== p.known) ? 12 : 0) + wob(5); mem = 24 + jobs.length*2 + wob(6)/2; }
   else if (key.startsWith("hf")){ cpu = (live ? 34 + hfq*.15 : 8) + wob(+key[2]+7); mem = 28 + hfq*.64 + wob(+key[2]+9)/2; }
-  else { cpu = (hfq >= 100 ? 5 : 22) + wob(11); mem = 31 + hfq*.3 + wob(12)/2; }
+  else if (key === "syslog"){ cpu = (hfq >= 100 ? 5 : 22) + wob(11); mem = 31 + hfq*.3 + wob(12)/2; }
+  else if (key.startsWith("sh")){ const up = Math.max(1,shUp().length); cpu = 18*3/up + (captain === +key[2] ? 12 : 0) + wob(+key[2]+13); mem = 36 + 8*3/up + wob(+key[2]+15)/2; }
+  else { cpu = 8 + wob(key.length+17); mem = 26 + wob(key.length+19)/2; }
   return [cpu,mem].map(v => Math.round(Math.max(1, Math.min(99, v))));
 }
 const bar = (name,v) => '<span class="bar"><i style="width:'+v+'%;background:'+(v > 80 ? "#d23b4a" : v > 60 ? "#b98a00" : "#1f8f57")+'"></i><b> '+name+" "+v+'%</b></span>';
@@ -319,7 +454,7 @@ function loadPanel(){
   $("loads").hidden = !$("showload").checked;
   if ($("loads").hidden || performance.now() - loadsAt < 400) return;
   loadsAt = performance.now();
-  $("loads").innerHTML = [["idx0","IDX-1"],["idx1","IDX-2"],["idx2","IDX-3"],["cm","CM"],["hf0","IHF-1"],["hf1","IHF-2"],["syslog","Syslog"]]
+  $("loads").innerHTML = [["idx0","IDX-1"],["idx1","IDX-2"],["idx2","IDX-3"],["cm","CM"],["hf0","IHF-1"],["hf1","IHF-2"],["syslog","Syslog"],["sh0","SH-1"],["sh1","SH-2"],["sh2","SH-3"],["dep","Deployer"],["lm","LM"],["mc","MC"],["ds","DS"]]
     .map(([k,n]) => { const [c,m] = load(k); return "<div><span>"+n+"</span>"+bar("CPU",c)+bar("MEM",m)+"</div>"; }).join("") + "<small>Simulated values</small>";
 }
 
@@ -473,10 +608,13 @@ function build3D(){
   const sources = [];
   groups.forEach(gr => {
     gr.spots.forEach(p => sources.push(stream(straight(V(p.x,.12,p.z+.3), gr.hub), 0xffcf66, .018, .9)));
-    const end = gr.kind === "linux" ? HF[0] : gr.kind === "windows" ? HF[1] : SRC.syslog;
-    sources.push(stream(straight(gr.hub, at(end,.12)), 0xffcf66, .08, 1));
+    const home = gr.kind === "linux" ? 0 : gr.kind === "windows" ? 1 : -1;
+    if (home < 0) sources.push(stream(straight(gr.hub, at(SRC.syslog,.12)), 0xffcf66, .08, 1));
+    else [0,1].forEach(k => { const t = stream(straight(gr.hub, at(HF[k],.12)), 0xffcf66, .08, 1); t.to = k; t.home = home; sources.push(t); });
   });
-  HF.forEach(h => sources.push(stream(straight(at(SRC.syslog,.12), at(h,.12)), 0xffcf66, .07, 1)));
+  HF.forEach((h,k) => { const t = stream(straight(at(SRC.syslog,.12), at(h,.12)), 0xffcf66, .07, 1); t.to = k; t.fromSyslog = true; sources.push(t); });
+  sources.forEach(t => t.group = null);
+  groups.forEach(gr => { gr.streams = sources.filter(t => t.m.geometry.parameters.path.v2.distanceTo(gr.hub) < .01); });
   // queue gauge beside each intermediate forwarder
   const gauges = HF.map((p,k) => {
     const x = p.x+(k ? 1.75 : -1.75);
@@ -496,12 +634,46 @@ function build3D(){
   });
   const flameTex = glow("rgba(255,230,120,1)","rgba(255,60,0,0)"), smokeTex = glow("rgba(120,120,130,.8)","rgba(80,80,90,0)");
   const puff = (map,blending) => { const s = new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending})); s.visible = false; scene.add(s); return s; };
-  const fires = IDX.map(p => ({
-    flames: Array.from({length:45}, () => ({s:puff(flameTex,T.AdditiveBlending), x:Math.random()*2.2-1.1, z:Math.random()*1.3-.4, o:Math.random(), v:.8+Math.random()})),
+  const makeFire = (p,lit) => ({
+    flames: Array.from({length:30}, () => ({s:puff(flameTex,T.AdditiveBlending), x:Math.random()*2.2-1.1, z:Math.random()*1.3-.4, o:Math.random(), v:.8+Math.random()})),
     smoke: Array.from({length:10}, (_,n) => ({s:puff(smokeTex,T.NormalBlending), o:n/10})),
-    light: (() => { const l = new T.PointLight(0xff6a00, 0, 9); l.position.set(p.x,2,p.z+1); scene.add(l); return l; })()
-  }));
+    light: lit ? (() => { const l = new T.PointLight(0xff6a00, 0, 9); l.position.set(p.x,2,p.z+1); scene.add(l); return l; })() : null
+  });
+  const burn = (f,p,dead) => {
+    if (f.light) f.light.intensity = dead ? 1.6+Math.sin(fx*23)*.5+Math.sin(fx*37)*.3 : 0;
+    f.flames.forEach(q => {
+      q.s.visible = dead; if (!dead) return;
+      const t = (fx*q.v+q.o)%1, size = (1-t)*.95+.2;
+      q.s.position.set(p.x+q.x*(1-t*.6)+Math.sin(fx*9+q.o*20)*.08, .7+t*2.3, p.z+q.z*(1-t)+.35);
+      q.s.scale.set(size, size*1.5, 1); q.s.material.opacity = 1-t;
+    });
+    f.smoke.forEach(q => {
+      q.s.visible = dead; if (!dead) return;
+      const t = (fx*.35+q.o)%1;
+      q.s.position.set(p.x+Math.sin(q.o*30+t*3)*.5, 2.3+t*3.5, p.z);
+      q.s.scale.set(.8+t*2, .8+t*2, 1); q.s.material.opacity = (1-t)*.8;
+    });
+  };
+  const fires = IDX.map(p => makeFire(p,true));
 
+  // search tier in front of the indexers, management nodes at the sides
+  const POS = {sh0:V(-7,0,11), sh1:V(-2.5,0,11), sh2:V(2,0,11), dep:V(7.6,0,11), lm:V(13,0,4), mc:V(13,0,11), ds:V(12.5,0,-3)};
+  const tierTags = {}, nodes = {};
+  Object.entries(POS).forEach(([k,p]) => {
+    const r = server(p, k, LABEL[k].toUpperCase(), k.startsWith("sh") ? "#35d07f" : k === "dep" ? "#ffc83d" : "#ff8a5c");
+    tierTags[k] = tag(V(p.x,1.85,p.z), k); nodes[k] = {p,r};
+  });
+  const crown = new T.Mesh(new T.TorusGeometry(.5,.09,8,30), new T.MeshBasicMaterial({color:0xffc83d}));
+  crown.rotation.x = Math.PI/2; scene.add(crown);
+  const searches = [0,1,2].map(a => IDX.map(p => stream(straight(at(POS["sh"+a],.25), at(p,.25)), 0x35d07f, .025, .9)));
+  const shRing = [[0,1],[1,2]].map(([a,b]) => stream(straight(V(POS["sh"+a].x,.9,11), V(POS["sh"+b].x,.9,11)), 0x35d07f, .05, .6));
+  const depLinks = [0,1,2].map(i => stream(arc(V(POS.dep.x,1.2,11), V(POS["sh"+i].x,1.2,11), 3.2), 0xffc83d, .02, .5));
+  const dsLinks = [HF[0],HF[1],V(-11,0,-9),V(11,0,-9)].map(t => stream(arc(V(POS.ds.x,1.2,-3), V(t.x,.8,t.z), 4), 0xff8a5c, .018, .35));
+  const lmLinks = [CM, IDX[2], POS.dep].map(t => stream(arc(V(13,1.2,4), V(t.x,1.2,t.z), 3), 0xff8a5c, .018, .25));
+  const mcLinks = [CM, POS.dep, POS.lm].map(t => stream(arc(V(13,1.2,11), V(t.x,1.2,t.z), 2.6), 0x8aa0c8, .018, .25));
+  [["cm",CM],["hf0",HF[0]],["hf1",HF[1]],["syslog",SRC.syslog]].forEach(([k,p]) => nodes[k] = {p, r:{g:clickable.find(g => g.userData.key === k)}});
+
+  Object.values(nodes).forEach(n => n.fire = makeFire(n.p,false));
   const colors = {P:0xffc83d, S:0x35d07f, N:0x6c7fa6};
   const slot = (i,b) => V(IDX[i].x + ((b%3)-1)*.82, 1.75 + Math.floor(b/3)*.62, IDX[i].z);
   const disk = (color,extra) => cyl(.29,.4, mat(color,extra), V(0,0,0), scene);
@@ -539,9 +711,9 @@ function build3D(){
     if (stage.clientWidth !== w || stage.clientHeight !== h){
       w = stage.clientWidth; h = stage.clientHeight; renderer.setSize(w,h); cam.aspect = w/h; cam.updateProjectionMatrix();
     }
-    const dist = Math.max(36, 50/(w/h)) * zoom;
-    cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist, Math.sin(pitch)*dist+1, Math.cos(yaw)*Math.cos(pitch)*dist-4);
-    cam.lookAt(0,0,-4);
+    const dist = Math.max(46, 62/(w/h)) * zoom;
+    cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist, Math.sin(pitch)*dist+1, Math.cos(yaw)*Math.cos(pitch)*dist-2.5);
+    cam.lookAt(0,0,-2.5);
     ring.rotation.z -= dt*(jobs.length ? 5 : .8);
     leds.forEach((l,n) => l.visible = Math.sin(clock*7+n*2.3) > -.7);
     streams.forEach(s => s.t.offset.x -= dt*s.speed);
@@ -555,20 +727,7 @@ function build3D(){
       data.forEach(d => { d[i].m.visible = p.alive || p.known; d[i].m.material.color.setHex(p.alive && !netCut ? 0x4cc3ff : 0xff5d6c); d[i].speed = p.alive && !netCut ? 1.1 : 0; });
       beats[i].m.visible = p.alive || (p.known && Math.floor(fx*4)%2 === 0);
       beats[i].m.material.color.setHex(p.alive ? 0x6f8cff : 0xff5d6c);
-      const f = fires[i];
-      f.light.intensity = p.alive ? 0 : 1.6+Math.sin(fx*23)*.5+Math.sin(fx*37)*.3;
-      f.flames.forEach(q => {
-        q.s.visible = !p.alive; if (p.alive) return;
-        const t = (fx*q.v+q.o)%1, size = (1-t)*.95+.2;
-        q.s.position.set(IDX[i].x+q.x*(1-t*.6)+Math.sin(fx*9+q.o*20)*.08, .7+t*2.3, IDX[i].z+q.z*(1-t)+.35);
-        q.s.scale.set(size, size*1.5, 1); q.s.material.opacity = 1-t;
-      });
-      f.smoke.forEach(q => {
-        q.s.visible = !p.alive; if (p.alive) return;
-        const t = (fx*.35+q.o)%1;
-        q.s.position.set(IDX[i].x+Math.sin(q.o*30+t*3)*.5, 2.3+t*3.5, IDX[i].z);
-        q.s.scale.set(.8+t*2, .8+t*2, 1); q.s.material.opacity = (1-t)*.8;
-      });
+      burn(fires[i], IDX[i], !p.alive);
       const status = p.alive ? (p.known ? "Up" : "Joining…") : (p.known ? "🔥 No heartbeat" : "🔥 Down");
       put(idxTag[i], NAMES[i]+"<small>"+status+"</small>"+loadBars("idx"+i));
       idxTag[i].classList.toggle("down", !p.alive);
@@ -595,11 +754,37 @@ function build3D(){
       c.rotation.x = t*6;
     });
     const blocked = hfq >= 100;
-    sources.forEach(s => { s.m.material.color.setHex(blocked ? 0xff5d6c : 0xffcf66); s.speed = blocked ? 0 : 1-hfq*.007; });
+    const stuck = blocked || !hfUp().length, netGroups = groups.filter(g => g.kind === "router" || g.kind === "switch");
+    sources.forEach(s => {
+      let show = true, bad = stuck;
+      if (s.to !== undefined){
+        show = !down["hf"+s.to] || !hfUp().length;
+        if (s.home !== undefined && s.to !== s.home) show = !!down["hf"+s.home] && !down["hf"+s.to];
+        if (s.fromSyslog && down.syslog) show = false;
+      }
+      s.m.visible = show; s.m.material.color.setHex(bad ? 0xff5d6c : 0xffcf66); s.speed = bad ? 0 : 1-hfq*.007;
+    });
+    if (down.syslog) netGroups.forEach(g => g.streams.forEach(t => t.m.material.color.setHex(0xff5d6c)));
+    data.forEach((d,k) => d.forEach(t => { if (down["hf"+k]) t.m.visible = false; }));
+    Object.entries(nodes).forEach(([k,n]) => {
+      const dead = !!down[k]; burn(n.fire, n.p, dead);
+      if (n.r.body){
+        n.r.body.material.color.setHex(dead ? 0x4a1a14 : 0x586278); n.r.body.material.emissive.setHex(dead ? 0x551400 : 0);
+        n.r.lights.forEach(l => l.material.color.setHex(dead ? 0xff3040 : 0x35d07f));
+      }
+    });
+    crown.visible = captain >= 0; if (crown.visible){ const c = POS["sh"+captain]; crown.position.set(c.x, 2.5+Math.sin(fx*3)*.1, c.z); }
+    searches.forEach((row,a) => row.forEach((t,i) => t.m.visible = !down["sh"+a] && peers[i].alive));
+    shRing.forEach((t,a) => t.m.visible = !down["sh"+a] && !down["sh"+(a+1)]);
+    depLinks.forEach((t,i) => t.m.visible = !down.dep && !down["sh"+i]);
+    dsLinks.forEach(t => t.m.visible = !down.ds); lmLinks.forEach(t => t.m.visible = !down.lm); mcLinks.forEach(t => t.m.visible = !down.mc);
+    beats.forEach(t => { if (down.cm) t.m.visible = false; });
+    Object.entries(tierTags).forEach(([k,e]) => put(e, LABEL[k]+"<small>"+(down[k] ? "🔥 Down" : k.startsWith("sh") ? (captain === +k[2] ? "★ Captain" : "Member") : "Up")+"</small>"+loadBars(k)));
     gauges.forEach(g => { g.visible = hfq > 0; g.scale.y = Math.max(.01, hfq/50); g.position.y = hfq/100; g.material.color.setHex(hfq >= 100 ? 0xff3040 : hfq > 50 ? 0xffc83d : 0x35d07f); });
     hfTag.forEach((e,k) => put(e, "IHF-"+(k+1)+"<small>"+(blocked ? "⛔ Queue FULL" : hfq > 0 ? "Queue "+Math.round(hfq)+"%" : "Intermediate Heavy Forwarder")+"</small>"+loadBars("hf"+k)));
     put(syslogTag, "Syslog server"+loadBars("syslog"));
     put(cmTag, "Cluster Manager<small>generation "+gen+(jobs.length ? " · fixing buckets" : "")+"</small>"+loadBars("cm"));
+    if (down.cm) put(cmTag, "Cluster Manager<small>🔥 Down</small>"); cmTag.classList.toggle("down", !!down.cm); ring.visible = !down.cm;
     renderer.render(scene, cam);
     tags.forEach(t => {
       const p = t.pos.clone().project(cam);
@@ -621,17 +806,19 @@ function audio(){
   if (ac.state === "suspended") ac.resume();
   return ac;
 }
+let master = null;
+function output(){ if (!master){ master = ac.createGain(); master.connect(ac.destination); } return master; }
 function tone(freq,at,len,vol,type){
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime+at;
   o.type = type || "sine"; o.frequency.value = freq;
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+len);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+len);
+  o.connect(g).connect(output()); o.start(t); o.stop(t+len);
 }
 function hiss(len,vol,cutoff){
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
   s.buffer = noise; f.type = "lowpass"; f.frequency.value = cutoff;
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+len);
-  s.connect(f).connect(g).connect(ac.destination); s.start(t, Math.random()*.4); s.stop(t+len);
+  s.connect(f).connect(g).connect(output()); s.start(t, Math.random()*.4); s.stop(t+len);
 }
 function sfx(kind){
   if (!audio()) return;
@@ -643,14 +830,14 @@ function sfx(kind){
   else tone(740,0,.12,.08,"triangle");
 }
 function crackle(){
-  if (!ac || !soundOn || paused || peers.every(p => p.alive) || ac.currentTime < crackleAt) return;
+  if (!ac || !soundOn || paused || !Object.keys(LABEL).some(isDown) || ac.currentTime < crackleAt) return;
   crackleAt = ac.currentTime + .04 + Math.random()*.14;
   hiss(.03+Math.random()*.05, .06+Math.random()*.14, 1500+Math.random()*3000);
 }
 
 let flowAt = 0;
 function flowSound(){
-  if (!ac || !soundOn || !$("flowsnd").checked || paused || !reachable().length || hfq >= 100 || ac.currentTime < flowAt) return;
+  if (!ac || !soundOn || !$("flowsnd").checked || paused || !flowing() || ac.currentTime < flowAt) return;
   flowAt = ac.currentTime + .16;
   hiss(.22, .025, 900 + Math.sin(ac.currentTime*2)*300);
   tone(1500 + Math.random()*900, 0, .03, .012);
@@ -691,9 +878,21 @@ function details(key){
     switch: () => card("Switch", [["Hostname","sw"+id],["IP","10.10.14."+(n+1)],["Ports","24"],["Protocol","Syslog UDP 514"],["Sends to","Syslog server"]], net)
   }[kind]();
 }
+const MORE = {
+  sh:n => [["Hostname","sh0"+(n+1)+".lab.local"],["IP","10.10.30.1"+(n+1)],["Ports","8000 web, 8089 mgmt, 8191 KV store"],["Role",captain === n ? "Captain" : "Member"]],
+  dep:() => [["Hostname","deployer01.lab.local"],["IP","10.10.30.20"],["Job","SHC ku apps push"]],
+  lm:() => [["Hostname","lm01.lab.local"],["IP","10.10.40.10"],["Job","License usage, ellaa Splunk instances kum"]],
+  mc:() => [["Hostname","mc01.lab.local"],["IP","10.10.40.11"],["Job","Health, performance dashboards"]],
+  ds:() => [["Hostname","ds01.lab.local"],["IP","10.10.40.12"],["Job","UF / IHF apps distribute"]]
+};
+const CONF = {sh:"# server.conf\n[shclustering]\nconf_deploy_fetch_url = https://deployer01:8089\nreplication_factor = 3", dep:"# push command\nsplunk apply shcluster-bundle -target https://sh01:8089",
+  lm:"# server.conf (peers)\n[license]\nmanager_uri = https://lm01:8089", mc:"# Settings > Monitoring Console\n# distributed mode", ds:"# serverclass.conf\n[serverClass:linux]\nwhitelist.0 = lnx*"};
 function withLoad(key){
-  const html = details(key);
-  if (!/^(idx|hf|cm|syslog)/.test(key)) return html;
+  const k = key.startsWith("sh") ? "sh" : key;
+  let html;
+  if (MORE[k]) html = "<h2>"+LABEL[key]+"</h2><table>"+[["Status",isDown(key) ? "🔥 Down" : "✔ Up"],...MORE[k](+key[2])].map(r => "<tr><th>"+r[0]+"</th><td>"+r[1]+"</td></tr>").join("")+"</table><pre>"+CONF[k]+"</pre>";
+  else html = details(key);
+  if (!LABEL[key]) return html;
   const [c,m] = load(key);
   return html.replace("<table>", "<table><tr><th>CPU / Memory</th><td>"+Math.round(c/5)*5+"% / "+Math.round(m/5)*5+"% (simulated)</td></tr>");
 }
@@ -702,13 +901,92 @@ function refreshInfo(){
   const html = withLoad(openKey);
   if (html !== infoHTML) $("infoBody").innerHTML = infoHTML = html;
 }
-function openInfo(key){ openKey = key; infoHTML = ""; refreshInfo(); $("info").hidden = false; sfx("click"); }
+function openInfo(key){ $("infoFail").hidden = !LABEL[key]; openKey = key; infoHTML = ""; refreshInfo(); $("info").hidden = false; sfx("click"); }
+$("infoFail").onclick = () => { if (LABEL[openKey]) toggle(openKey); };
 $("infoClose").onclick = () => { openKey = null; $("info").hidden = true; };
 addEventListener("keydown", e => { if (e.key === "Escape") $("infoClose").onclick(); });
 $("sound").onclick = () => {
   soundOn = !soundOn; $("sound").textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
   if (!soundOn && ac) ac.suspend(); else sfx("click");
 };
+
+/* ---------- recording: 3D view + labels + callout + sound ---------- */
+let rec = null, recCanvas = null, recCtx = null, chunks = [], recStart = 0, soundTap = null;
+function wrap(ctx,text,x,y,width,lh){
+  let line = "";
+  text.split(/\s+/).forEach(word => { if (line && ctx.measureText(line+" "+word).width > width){ ctx.fillText(line,x,y); y += lh; line = word; } else line = line ? line+" "+word : word; });
+  ctx.fillText(line,x,y); return y+lh;
+}
+function recordFrame(){
+  if (!rec) return;
+  const gl = stage.querySelector("canvas"); if (!gl) return;
+  const w = recCanvas.width, h = recCanvas.height, k = w/stage.clientWidth, c = recCtx;
+  c.fillStyle = "#0b1220"; c.fillRect(0,0,w,h);
+  c.drawImage(gl,0,0,w,h);
+  c.save(); c.scale(k,k); c.textBaseline = "top";
+  const base = stage.getBoundingClientRect();
+  stage.querySelectorAll(".tag").forEach(t => {
+    const r = t.getBoundingClientRect(), x = r.left-base.left, y = r.top-base.top;
+    c.fillStyle = "rgba(11,18,32,.85)"; c.fillRect(x,y,r.width,r.height);
+    c.fillStyle = t.classList.contains("down") ? "#ff5d6c" : "#e8eefb"; c.font = "11px system-ui,sans-serif"; c.textAlign = "center";
+    t.innerText.split("\n").filter(Boolean).forEach((s,n) => c.fillText(s,x+r.width/2,y+2+n*13,r.width));
+  });
+  c.textAlign = "left";
+  if (!$("callout").hidden){
+    const bw = Math.min(330, stage.clientWidth-20);
+    c.fillStyle = "rgba(16,33,63,.95)"; c.fillRect(10,10,bw,150);
+    c.fillStyle = "#4cc3ff"; c.font = "bold 14px system-ui,sans-serif"; const y = wrap(c,$("coTitle").textContent,20,18,bw-20,18);
+    c.fillStyle = "#e8eefb"; c.font = "12px system-ui,sans-serif"; wrap(c,$("coText").textContent,20,y+4,bw-20,15);
+  }
+  c.fillStyle = "rgba(11,18,32,.85)"; c.fillRect(0,stage.clientHeight-22,stage.clientWidth,22);
+  c.fillStyle = "#e8eefb"; c.font = "11px system-ui,sans-serif";
+  c.fillText(impact().map(([n,l,t]) => ["✔","⚠","✖"][l]+" "+n).join("   "),8,stage.clientHeight-17,stage.clientWidth-16);
+  c.restore();
+  const s = Math.floor((performance.now()-recStart)/1000);
+  $("record").textContent = "■ Stop ("+s+"s)";
+  if (s >= 600) rec.stop();
+}
+function startRecording(){
+  const gl = stage.querySelector("canvas"), note = $("recnote");
+  if (!gl || !window.MediaRecorder || !gl.captureStream){ note.textContent = "Indha browser la recording support illa."; return; }
+  recCanvas = document.createElement("canvas");
+  const k = Math.min(1.5, 1600/stage.clientWidth);
+  recCanvas.width = Math.round(stage.clientWidth*k/2)*2; recCanvas.height = Math.round(stage.clientHeight*k/2)*2;
+  recCtx = recCanvas.getContext("2d");
+  const stream = recCanvas.captureStream(30);
+  if (audio()){
+    soundTap = soundTap || ac.createMediaStreamDestination(); output().connect(soundTap);
+    soundTap.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  }
+  const type = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm","video/mp4"].find(t => MediaRecorder.isTypeSupported(t));
+  chunks = [];
+  rec = new MediaRecorder(stream, type ? {mimeType:type, videoBitsPerSecond:5e6} : undefined);
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = finishRecording;
+  rec.start(1000); recStart = performance.now(); note.textContent = "Recording… (3D view, labels, callout, sound)";
+}
+let lastVideo = null;
+function finishRecording(){
+  const mime = rec.mimeType || "video/webm";
+  lastVideo = {blob:new Blob(chunks,{type:mime}), name:"splunk-cluster-demo."+(mime.includes("mp4") ? "mp4" : "webm")};
+  rec = null; $("record").textContent = "● Record";
+  $("preview").src = URL.createObjectURL(lastVideo.blob); $("preview").hidden = false; $("save").hidden = false;
+  $("recnote").textContent = "Recording ready. Keezha paathu, Save pannunga.";
+}
+$("record").onclick = () => rec ? rec.stop() : startRecording();
+$("save").onclick = async () => {
+  const note = $("recnote");
+  try {
+    const d = window.claude && await window.claude.use("downloads");
+    if (!d){ note.textContent = "Indha view la download illa. claude.ai la open panni try pannunga."; return; }
+    await d.save({filename:lastVideo.name, data:lastVideo.blob});
+    note.textContent = "Saved: "+lastVideo.name;
+  } catch (e){ note.textContent = e && e.code === "declined" ? "Save cancel pannitteenga." : "Save aagala ("+((e && e.code) || "error")+")."; }
+};
+$("static").onclick = () => { captain = shUp()[0]; staticCap = true; say("Static captain: SH-"+(captain+1), "Manual disaster recovery. Election illa; indha captain fail aana cluster um nikkum. Majority vandhadhum dynamic ku thirumba maathunga.", "recover"); };
+$("healall").onclick = () => { demo = null; script = []; Object.keys(LABEL).filter(isDown).forEach(recoverC); };
+$("combo").onchange = e => { if (COMBOS[e.target.value]) runList(COMBOS[e.target.value]); e.target.value = ""; };
+$("runcustom").onclick = () => { const keys = [...document.querySelectorAll("#custom input:checked")].map(i => i.value); if (keys.length) runList(keys); };
 
 reset();
 try { three = build3D(); }
@@ -721,13 +999,13 @@ let last = performance.now();
 function frame(now){
   const dt = Math.min(.05, (now-last)/1000); last = now;
   if (!paused) tick(dt);
-  ui(); refreshInfo(); crackle(); flowSound(); loadPanel();
-  const busy = clock < busyUntil || jobs.length > 0;
-  $("coNext").hidden = !$("stepmode").checked || (announced && peers.every(p => p.alive === p.known));
-  $("coNext").disabled = busy || goNext;
+  ui(); tierUI(); refreshInfo(); crackle(); flowSound(); loadPanel();
+  const busy = !script.length && (clock < busyUntil || jobs.length > 0);
+  $("coNext").hidden = !$("stepmode").checked || (!script.length && (down.cm || (announced && peers.every(p => p.alive === p.known))));
+  $("coNext").disabled = busy || (goNext && !script.length);
   $("coNext").textContent = busy ? "⏳ wait…" : "Next ▶";
   $("cut").textContent = netCut ? "🔌 Restore network" : "✂ Cut IHF→Indexer network";
-  if (three) three(paused ? 0 : dt);
+  if (three) { three(paused ? 0 : dt); recordFrame(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
