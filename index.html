@@ -141,33 +141,54 @@ body.display nav{display:none}
   #brand{gap:6px;padding:0 6px;font-size:12px}#brand b .by{display:none}#brand nav button{padding:4px 6px;min-height:36px}
   #theme .long{display:none}#simbadge{display:none}
 }
+.home{text-align:center;max-width:760px;padding-top:38px}.home h1{font-size:clamp(28px,5vw,44px);line-height:1.12;margin:16px 0 6px;letter-spacing:-.02em}
+.lead{color:var(--dim);font-size:17px;margin:0 0 18px}
+.art{display:block;width:100%;max-width:640px;margin:26px auto 8px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.art .srv rect{fill:var(--panel);stroke:var(--line);stroke-width:2}.art .srv path{stroke:var(--dim);stroke-width:2.5;opacity:.6}.art .srv circle{fill:var(--S)}
+.art .ico{stroke:var(--dim);stroke-width:2.5}
+.art .flow{stroke:var(--acc);stroke-width:2;opacity:.65;stroke-dasharray:3 11;animation:flow 1.4s linear infinite}
+.art .flow.query{stroke:var(--S)}.art .beat{stroke:var(--line);stroke-width:2;stroke-dasharray:2 7}
+.art .mgr rect{stroke:var(--acc)}.art .search rect{stroke:var(--S)}
+.art .crash rect{animation:crash 8s infinite}.art .crash circle{animation:led 8s infinite}
+.art .flow.lost{animation:flow 1.4s linear infinite,lost 8s infinite}
+.art .flame{fill:#ff8a3c;opacity:0;animation:flame 8s infinite;transform-origin:268px 236px}
+.art .lbl text{fill:var(--dim);font-size:17px;text-anchor:middle}
+@keyframes flow{to{stroke-dashoffset:-28}}
+@keyframes crash{0%,45%,80%,100%{stroke:var(--line)}48%,77%{stroke:var(--bad)}}
+@keyframes led{0%,45%,80%,100%{fill:var(--S)}48%,77%{fill:var(--bad)}}
+@keyframes lost{0%,45%,80%,100%{opacity:.65}48%,77%{opacity:.08}}
+@keyframes flame{0%,45%,80%,100%{opacity:0;transform:scale(.5)}50%{opacity:1;transform:scale(1)}55%,65%,75%{opacity:.95;transform:scale(1.08)}60%,70%{opacity:.9;transform:scale(.92)}}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0 20px}
+.trio svg{width:30px;height:30px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.trio b{display:block;margin-top:6px}.trio span{color:var(--dim);font-size:13px}
+.fine{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:520px){.trio{grid-template-columns:1fr}.art .lbl text{font-size:21px}}
+@media (prefers-reduced-motion:reduce){.art *{animation:none!important}}
+/* scenario mode: only the 3D view and the explanation */
+#ctl{position:absolute;right:10px;top:8px;z-index:4;display:none;font-size:12px;padding:4px 10px;min-height:0}
+body.playing #ctl{display:block}
+body.playing.focus #side,body.playing.focus #zoombar,body.playing.focus #legend,body.playing.focus #coShot{display:none}
+body.playing.focus #app{grid-template-columns:minmax(0,1fr)}
+body.playing.focus #callout{width:min(400px,calc(100% - 20px));font-size:15px}
+body.playing #info{top:44px}
+@media (max-width:800px){
+  body.playing.focus #stage{height:calc(100vh - 46px);height:calc(100dvh - 46px)}
+  body.playing.focus #callout{right:6px;width:auto;font-size:13px}
+}
 </style>
 <header id="brand"><b><span class="by">Created by </span>Soft Mania</b><span id="waiting"></span><nav><button data-go="home">Home</button><button data-go="scen">Scenarios</button><button data-go="sim">Simulator</button></nav><button id="theme">☀<span class="long"> Light theme</span></button><button id="leavedisplay">Show controls</button></header>
-<main id="home"><div class="page">
-  <section class="hero">
-    <span class="badge">🧪 SIMULATION PLATFORM · for learning</span>
-    <h1>Splunk Cluster Simulation Lab</h1>
-    <p>Break a clustered Splunk environment on purpose and watch how it reacts, one step at a time. Everything here is simulated in your browser. It never connects to a real Splunk server, so nothing can go wrong.</p>
-    <div class="cta"><button class="primary" data-go="scen">▶ Start learning with scenarios</button><button data-go="sim">Open the free-play simulator</button></div>
-  </section>
-  <h2>What is this portal?</h2>
-  <p>It is a practice ground for people learning how a Splunk Enterprise <b>cluster environment</b> works. Reading that "the cluster manager repairs the cluster" is one thing. Here you can see the indexer crash, watch the manager notice it, follow each bucket copy moving, and check what users would experience meanwhile.</p>
-  <h2>How you learn</h2>
-  <div class="cards">
-    <div class="card"><b>1. Pick a scenario</b><span>Open a section in the scenario library to read what it covers.</span></div>
-    <div class="card"><b>2. Press Play</b><span>The scenario explains itself step by step, with examples. Or go at your own pace.</span></div>
-    <div class="card"><b>3. Watch the cluster</b><span>The 3D view zooms to what is happening. Component health shows the load on every server.</span></div>
-    <div class="card"><b>4. Experiment</b><span>Add indexers, search heads, forwarders and data sources. Turn the data volume up and see what gives way.</span></div>
+<main id="home"><div class="page home">
+  <span class="badge">🧪 SIMULATION · for learning</span>
+  <h1>Splunk Cluster Simulation Lab</h1>
+  <p class="lead">Break a cluster safely and watch how it heals.</p>
+  <div class="cta"><button class="primary" data-go="scen">▶ Start learning</button><button data-go="sim">Free play</button></div>
+  <svg class="art" viewBox="0 -28 600 470" role="img" aria-label="Data flows from sources through forwarders into an indexer cluster run by a cluster manager, and search heads query it"><path class="flow " d="M108 62 C108 95 204 95 204 122"/><path class="flow " d="M188 62 C188 95 204 95 204 122"/><path class="flow " d="M268 62 C268 95 332 95 204 122"/><path class="flow " d="M348 62 C348 95 332 95 332 122"/><path class="flow " d="M428 62 C428 95 332 95 332 122"/><path class="flow " d="M204 172 C204 205 112 205 112 238"/><path class="flow lost" d="M204 172 C204 205 268 205 268 238"/><path class="flow " d="M204 172 C204 205 424 205 424 238"/><path class="flow " d="M332 172 C332 205 112 205 112 238"/><path class="flow lost" d="M332 172 C332 205 268 205 268 238"/><path class="flow " d="M332 172 C332 205 424 205 424 238"/><path class="flow query" d="M112 376 C112 345 112 320 112 290"/><path class="flow query" d="M268 376 C268 345 268 320 268 290"/><path class="flow query" d="M424 376 C424 345 424 320 424 290"/><path class="beat" d="M144 263H236M300 263H392M456 263H500"/><g class="ico"><rect x="86" y="24" width="44" height="30" rx="4"/><path d="M98 62h20M108 54v8"/><rect x="174" y="22" width="28" height="40" rx="5"/><path d="M181 33h14M181 42h14"/><rect x="246" y="40" width="44" height="20" rx="5"/><path d="M254 40l-4-16M282 40l4-16"/><rect x="326" y="36" width="44" height="22" rx="4"/><path d="M334 47h6M346 47h6M358 47h4"/><rect x="414" y="22" width="28" height="40" rx="5"/><path d="M421 33h14M421 42h14"/></g><g class="srv " transform="translate(172 122)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><g class="srv " transform="translate(300 122)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><g class="srv " transform="translate(80 238)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><g class="srv crash" transform="translate(236 238)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><g class="srv " transform="translate(392 238)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><g class="srv mgr" transform="translate(500 238)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><g class="srv search" transform="translate(80 376)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><g class="srv search" transform="translate(236 376)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><g class="srv search" transform="translate(392 376)"><rect width="64" height="50" rx="8"/><path d="M10 16h30M10 27h30M10 38h30"/><circle cx="52" cy="16" r="3"/><circle cx="52" cy="27" r="3"/></g><path class="flame" d="M268 204c12 14 17 22 9 32-3 4-15 4-19-1-6-9 1-14 3-20 2 4 3 6 5 6 3-4 3-10 2-17z"/><g class="lbl"><text x="265" y="-6">Data sources</text><text x="434" y="153">Forwarders</text><text x="190" y="320">Indexer cluster</text><text x="532" y="312">Manager</text><text x="532" y="407">Search heads</text></g></svg>
+  <div class="trio">
+    <div><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><b>Pick a scenario</b><span>17 guided failures</span></div>
+    <div><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><b>Watch and listen</b><span>Explained step by step</span></div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg><b>Experiment</b><span>Scale it, flood it, break it</span></div>
   </div>
-  <h2>What is inside the simulated environment</h2>
-  <div class="cards">
-    <div class="card"><b>Data sources</b><span>Linux and Windows servers with forwarders, routers and switches sending syslog.</span></div>
-    <div class="card"><b>Forwarder tier</b><span>Intermediate heavy forwarders that balance data across indexers and queue it when they cannot deliver.</span></div>
-    <div class="card"><b>Indexer cluster</b><span>Indexers holding replicated buckets, coordinated by a cluster manager.</span></div>
-    <div class="card"><b>Search head cluster</b><span>Search heads with an elected captain, plus the deployer.</span></div>
-    <div class="card"><b>Management</b><span>License Manager, Monitoring Console and Deployment Server.</span></div>
-  </div>
-  <div class="note"><b>This is a simulation.</b> Timings are shortened (a 60s heartbeat timeout takes about 4s), capacity and CPU figures are illustrative, and real behaviour depends on your Splunk version and settings. Use it to understand the ideas, and check Splunk documentation before changing production.</div>
+  <p class="fine">Everything is simulated in your browser. No real Splunk server is touched. Timings and capacity figures are illustrative.</p>
 </div></main>
 <main id="scen"><div class="page">
   <span class="badge">🧪 SIMULATION</span>
@@ -178,9 +199,10 @@ body.display nav{display:none}
 <div id="app">
   <div id="stage">
     <div id="simbadge">🧪 SIMULATION · no real servers</div>
+    <button id="ctl"></button>
     <div id="legend"><i style="background:var(--P)"></i>Primary<i style="background:var(--S)"></i>Searchable<i style="background:var(--N)"></i>Non-searchable<span class="hint"><br>Drag = rotate, Shift+drag = move, scroll or pinch = zoom, click = details</span></div>
     <div id="zoombar"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zhome" aria-label="Reset view">⌂</button></div>
-    <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><small id="coScen"></small><h2 id="coTitle"></h2><p id="coText"></p><div id="coExample"></div><button id="coPrev" hidden>◀ Back</button> <button id="coPlay" hidden>▶ Play</button> <button id="coNext">Next ▶</button> <button id="coShot" aria-label="Save picture of this step">📷</button> <button id="coAuto" hidden></button> <button id="coExit" hidden>Exit scenario</button></div>
+    <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><small id="coScen"></small><h2 id="coTitle"></h2><p id="coText"></p><div id="coExample"></div><button id="coPrev" hidden>◀ Back</button> <button id="coPlay" hidden>▶ Play</button> <button id="coNext">Next ▶</button> <button id="coShot" aria-label="Save picture of this step">📷</button> <button id="coAuto" hidden></button> <button id="coExit" hidden>Exit scenario</button> <button id="coVoice"></button></div>
     <div id="info" role="dialog" aria-label="Component details" hidden><button id="infoClose" aria-label="Close">✕</button><div id="infoBody"></div><button id="infoFail">Fail / Recover</button></div>
   </div>
   <div id="side">
@@ -206,7 +228,9 @@ body.display nav{display:none}
       <div class="row"><select id="rf" aria-label="Replication factor"><option value="3">RF=3, SF=2</option><option value="2">RF=2, SF=2</option></select></div>
       <label><input type="checkbox" id="stepmode" checked> Step-by-step (Next)</label>
       <label><input type="checkbox" id="showload"> CPU / Memory on 3D labels</label>
-      <label><input type="checkbox" id="flowsnd" checked> Flow sound</label>
+      <label><input type="checkbox" id="flowsnd" checked> Background music</label>
+      <label><input type="checkbox" id="voiceon" checked> Explainer voice</label>
+      <label>Voice <select id="voicesel"></select></label>
       <label><input type="checkbox" id="followcam" checked> Follow-action camera</label>
     </details>
     <details class="sec"><summary>Second screen and recording</summary>
@@ -288,10 +312,11 @@ function say(title, text, kind, focus, example, diff){
   const changed = diff && diff.length ? "<ul>"+diff.slice(0,6).map(d => "<li>"+d+"</li>").join("")+(diff.length > 6 ? "<li>and "+(diff.length-6)+" more</li>" : "")+"</ul>" : "";
   $("coExample").innerHTML = example + changed; $("callout").scrollTop = 0;
   $("callout").hidden = said < 1 || (title === "Cluster healthy" && !camFocus);
-  $("callout").className = /✖|⚠|⛔|crash|down|filling|50%/i.test(title) ? "warn" : "";
+  $("callout").className = !title.startsWith("▶") && /✖|⚠|⛔|crash|down|filling|50%/i.test(title) ? "warn" : "";
   const li = document.createElement("li");
   li.innerHTML = "<b>t+"+Math.round(clock)+"s "+title+"</b><br>"+text;
   if (!replay) $("log").prepend(li);
+  narrate(title, $("coText").textContent);
 }
 const up = i => peers[i].known;
 const count = (b, types) => b.c.filter((v,i) => v && up(i) && types.includes(v)).length;
@@ -464,7 +489,7 @@ function ui(){
       '<td class="'+(v?"c"+v:"")+(peers[i].alive?"":" off")+'">'+(v ? {P:"Primary",S:"Search",N:"Non-srch"}[v] : "–")+"</td>").join("")+"</tr>").join("");
 }
 $("comps").onclick = e => { const b = e.target.closest("button[data-k]"); if (b) toggle(b.dataset.k); };
-$("pause").onclick = () => paused = !paused;
+$("pause").onclick = () => { paused = !paused; if (paused) hush(); };
 $("reset").onclick = () => { endScenario(); VOL = 1; volumeUI(); replay = null; if (curRun) curRun.closed = true; histDirty = true; paused = false; reset(); lastUI = ""; };
 $("rf").onchange = e => { replay = null; if (curRun) curRun.closed = true; histDirty = true; RF = +e.target.value; paused = false; reset(); lastUI = ""; };
 $("excess").onclick = () => {
@@ -476,7 +501,7 @@ $("excess").onclick = () => {
   });
   say("Excess copies removed", list(ids)+": this is a manual step (splunk remove excess-buckets). The manager does not delete them on its own.", undefined, peerFocus());
 };
-$("coNext").onclick = () => { sfx("click"); if (guided && !replay && $("coNext").dataset.act) scenarioNext($("coNext").dataset.act); else if ($("coNext").dataset.over){ camFocus = null; camSerial++; $("callout").hidden = true; } else if (replay){ replay.playing = false; replayMove(1); } else if (script.length) nextScript(); else goNext = true; };
+$("coNext").onclick = () => { sfx("click"); hush(); if (guided && !replay && $("coNext").dataset.act) scenarioNext($("coNext").dataset.act); else if ($("coNext").dataset.over){ camFocus = null; camSerial++; $("callout").hidden = true; } else if (replay){ replay.playing = false; replayMove(1); } else if (script.length) nextScript(); else goNext = true; };
 $("coClose").onclick = () => $("callout").hidden = true;
 $("cut").onclick = () => {
   if (replay) continueLive();
@@ -1211,7 +1236,7 @@ function build3D(){
 }
 
 /* ---------- sound (made in the browser, starts after the first click) ---------- */
-let ac = null, soundOn = true, noise = null, crackleAt = 0;
+let ac = null, soundOn = true, noise = null;
 function audio(){
   if (!soundOn || !window.AudioContext) return null;
   if (!ac){
@@ -1238,26 +1263,175 @@ function hiss(len,vol,cutoff){
 }
 function sfx(kind){
   if (exporting || !audio()) return;
-  if (kind === "fail"){ hiss(.9,.5,500); [0,.3,.6].forEach(t => { tone(880,t,.14,.12,"square"); tone(620,t+.15,.14,.12,"square"); }); }
+  if (kind === "fail"){ hiss(1.2,.18,420); [0,.34].forEach(t => { tone(660,t,.3,.07); tone(494,t+.16,.34,.07); }); }
   else if (kind === "recover") [392,523,659].forEach((f,n) => tone(f,n*.11,.25,.12,"triangle"));
   else if (kind === "done") [523,659,784,1047].forEach((f,n) => tone(f,n*.1,.35,.1));
   else if (kind === "click") tone(1200,0,.05,.08);
-  else if (kind === "block") [0,.22].forEach(t => tone(180,t,.18,.16,"sawtooth"));
+  else if (kind === "block") [0,.26].forEach(t => tone(196,t,.3,.1,"triangle"));
   else tone(740,0,.12,.08,"triangle");
 }
-function crackle(){
-  if (!ac || !soundOn || paused || !Object.keys(LABEL).some(isDown) || ac.currentTime < crackleAt) return;
-  crackleAt = ac.currentTime + .04 + Math.random()*.14;
-  hiss(.03+Math.random()*.05, .06+Math.random()*.14, 1500+Math.random()*3000);
+/* Continuous layers that fade in and out, so nothing ticks or pops. */
+let bed = null, fire = null, crackleAt = 0, flickAt = 0;
+function loopNoise(){
+  const len = ac.sampleRate*6, buf = ac.createBuffer(1,len,ac.sampleRate), d = buf.getChannelData(0);
+  let v = 0;
+  for (let i = 0; i < len; i++){ v = (v + .02*(Math.random()*2-1))/1.02; d[i] = v*3.5; }
+  const drift = d[len-1]-d[0]; for (let i = 0; i < len; i++) d[i] -= drift*i/len;   // seamless loop
+  return buf;
+}
+function layer(buffer,type,freq,q,gain,dest,offset){
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buffer; src.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain;
+  src.connect(f).connect(g).connect(dest); src.start(0, offset || 0); return {f,g};
+}
+function lfo(rate,depth,param){ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = rate; g.gain.value = depth; o.connect(g).connect(param); o.start(); }
+function buildLayers(){
+  const brown = loopNoise();
+  // background: a warm, slowly breathing chord with a little moving air
+  const pad = ac.createGain(); pad.gain.value = 0; pad.connect(output());
+  [[130.81,.32],[196,.2],[261.63,.12],[329.63,.07]].forEach(([freq,vol],n) => [-1,1].forEach(side => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = freq*(1+side*.0018); g.gain.value = vol/2;
+    lfo(.05+n*.023, vol/6, g.gain); o.connect(g).connect(pad); o.start();
+  }));
+  const air = layer(brown,"lowpass",520,.4,.22,pad,2); lfo(.07,160,air.f.frequency);
+  bed = {out:pad};
+  // fire: a deep roar, a hissing flame that flickers, and soft wood crackles
+  const out = ac.createGain(); out.gain.value = 0; out.connect(output());
+  const roar = layer(brown,"lowpass",260,.6,1.1,out,0);
+  const flame = layer(brown,"bandpass",750,.7,.9,out,3.1);
+  const hissy = layer(noise,"bandpass",2600,.5,.025,out,0);
+  lfo(.23,.25,roar.g.gain);
+  fire = {out,roar,flame,hissy};
+}
+function ambience(){
+  if (!ac) return;
+  if (!bed) buildLayers();
+  const t = ac.currentTime, sim = document.body.dataset.view === "sim" && soundOn && !paused;
+  const duck = voiceBusy() ? .35 : 1;
+  const burning = sim && Object.keys(LABEL).some(isDown);
+  bed.out.gain.setTargetAtTime(sim && $("flowsnd").checked && flowing() ? (burning ? .025 : .07)*duck : 0, t, .8);
+  fire.out.gain.setTargetAtTime(burning ? .34*duck : 0, t, burning ? .5 : .7);
+  if (!burning) return;
+  if (t >= flickAt){
+    flickAt = t + .09;
+    fire.flame.g.gain.setTargetAtTime(.45+Math.random()*.9, t, .09);
+    fire.flame.f.frequency.setTargetAtTime(520+Math.random()*560, t, .12);
+    fire.hissy.g.gain.setTargetAtTime(.012+Math.random()*.03, t, .1);
+  }
+  if (t >= crackleAt){
+    crackleAt = t + .12 + Math.random()*Math.random()*.9;
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), len = .012+Math.random()*.03;
+    n.buffer = noise; f.type = "bandpass"; f.frequency.value = 900+Math.random()*2200; f.Q.value = 1.2;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.05+Math.random()*Math.random()*.3, t+.003); g.gain.exponentialRampToValueAtTime(.001, t+len);
+    n.connect(f).connect(g).connect(fire.out); n.start(t, Math.random()*.6); n.stop(t+len+.01);
+  }
 }
 
-let flowAt = 0;
-function flowSound(){
-  if (!ac || !soundOn || !$("flowsnd").checked || paused || !flowing() || ac.currentTime < flowAt) return;
-  flowAt = ac.currentTime + .16;
-  hiss(.22, .025, 900 + Math.sin(ac.currentTime*2)*300);
-  tone(1500 + Math.random()*900, 0, .03, .012);
+/* ---------- explainer voice (the browser's own voices, spoken casually) ---------- */
+const synth = window.speechSynthesis || null;
+let voiceOn = true, voices = [], voiceUntil = 0, talking = 0, utterances = [];
+try { voiceOn = localStorage.getItem("softmania-voice") !== "off"; } catch (e) {}
+function voiceScore(v){
+  let n = 0; const x = v.name;
+  if (/natural|neural/i.test(x)) n += 60;
+  if (/premium|enhanced|siri/i.test(x)) n += 45;
+  if (/online/i.test(x)) n += 10;
+  if (/^google (uk|us) english/i.test(x)) n += 28;
+  if (/aria|jenny|neerja|sonia|ava|samantha|karen|daniel|guy/i.test(x)) n += 14;
+  if (/en[-_]IN/i.test(v.lang)) n += 8; else if (/en[-_](US|GB)/i.test(v.lang)) n += 6;
+  if (/espeak|compact|albert|zarvox|trinoids|bells|boing|bubbles|cellos|whisper|jester|organ|bad news|good news|superstar|wobble|fred|ralph|junior|kathy/i.test(x)) n -= 80;
+  return n;
 }
+function loadVoices(){
+  if (!synth) return;
+  voices = synth.getVoices().filter(v => /^en/i.test(v.lang)).sort((a,b) => voiceScore(b)-voiceScore(a));
+  let saved = ""; try { saved = localStorage.getItem("softmania-voicename") || ""; } catch (e) {}
+  $("voicesel").innerHTML = voices.length ? voices.map(v => "<option"+(v.name === saved ? " selected" : "")+">"+esc(v.name)+"</option>").join("") : "<option>Default voice</option>";
+}
+/* write the screen text the way a person would say it */
+function spoken(t){
+  return String(t).replace(/<[^>]+>/g,"").replace(/&lt;|&gt;|[✔✖⚠⛔▶⏩✂★🔥]/g," ")
+    .replace(/IDX-(\d)/g,"indexer $1").replace(/IHF-(\d)/g,"heavy forwarder $1").replace(/\bIHFs\b/g,"heavy forwarders").replace(/\bIHF\b/g,"heavy forwarder")
+    .replace(/SH-(\d)/g,"search head $1").replace(/\bUFs\b/g,"universal forwarders").replace(/\bUF\b/g,"universal forwarder")
+    .replace(/RF=(\d)/g,"a replication factor of $1").replace(/SF=(\d)/g,"a search factor of $1").replace(/\bRF\b/g,"replication factor").replace(/\bSF\b/g,"search factor")
+    .replace(/MB\/s/g,"megabytes a second").replace(/GB\/day/g,"gigs a day").replace(/\b(\d+)s\b/g,"$1 seconds").replace(/useACK=true/g,"acknowledgements turned on")
+    .replace(/heartbeat_timeout/g,"the heartbeat timeout").replace(/tcpout/g,"T C P out").replace(/\(([^)]*)\)/g,", $1,")
+    .replace(/\bdoes not\b/g,"doesn't").replace(/\bdo not\b/g,"don't").replace(/\bcannot\b/g,"can't").replace(/\bis not\b/g,"isn't").replace(/\bare not\b/g,"aren't")
+    .replace(/\bIt is\b/g,"It's").replace(/\bThat is\b/g,"That's").replace(/\s+/g," ").trim();
+}
+const CHAT = [
+  [/^▶ (.*)/, (m,t) => "Hey there! Let's walk through this one together: "+m[1]+". "+t.replace("The environment is healthy right now. Press Next to begin.","Right now everything's healthy. So, let's break something.")],
+  [/(IDX-\d) has crashed/, m => "Okay, so "+m[1]+" just went down. Here's the funny part: the cluster manager doesn't even know yet. It's waiting for a heartbeat that isn't coming. Meanwhile the forwarders have noticed, and they're quietly sending data to the other indexers."],
+  [/Forwarders react/, (m,t) => "Now look at the forwarders. "+t+" Nothing gets lost, they simply try someone else."],
+  [/What users see/, (m,t) => "So what would your users notice right now? Honestly, some missing results. "+t],
+  [/waits for the heartbeat/, () => "You might wonder, why doesn't the manager just act straight away? Well, one missed heartbeat could just be a tiny network hiccup. So it waits a bit, before it starts copying data all over the place."],
+  [/(IDX-\d) marked Down/, m => "Alright, time's up. The manager now says, "+m[1]+" is officially down. It hands out a new generation ID, and starts fixing things."],
+  [/Primary reassignment/, () => "First job: find new primaries. This one's quick, because nothing actually moves. Another copy just gets told, you're in charge now. And searches are back to normal."],
+  [/search factor/i, () => "Next up, the search factor. Some copies only have the raw data, so the indexer builds the index files for them. After that, they're searchable too."],
+  [/replication factor/i, () => "Now the replication factor. We lost some copies, so the healthy indexers send fresh ones across. You can see them moving."],
+  [/(IDX-\d) is restarting/, m => "Good news, "+m[1]+" is coming back up. And its data is still sitting on disk, so we're not starting from zero."],
+  [/(IDX-\d) rejoined/, m => "And "+m[1]+" is back in the family. The manager counts its copies again and tells the forwarders."],
+  [/rebalance/i, () => "One last bit of housekeeping. The primaries get spread around again, so one indexer isn't doing all the work."],
+  [/Cluster complete/, () => "And there we go. The cluster's complete again. All data's searchable, and both factors are met. Nicely done."],
+  [/not complete/, (m,t) => "So here's the catch. You can still search, but the cluster isn't complete. "+t],
+  [/Queues filling/, (m,t) => "Uh oh, watch the queues. "+t],
+  [/Queues at 50/, () => "We're halfway full now. And it's like a traffic jam, the queues behind start backing up one after another."],
+  [/Back pressure/, () => "And that's back pressure. The queues are completely full, so the forwarders basically say, stop, I can't take any more. The sources pause, and wait their turn."],
+  [/drained/, () => "Phew. The queues have emptied out, and everything that was waiting got delivered."],
+  [/Cluster Manager is down/, (m,t) => "So the cluster manager is down. Sounds scary, right? But actually, indexing and searching carry on just fine for now."],
+  [/What is the risk/, (m,t) => "But here's why you shouldn't relax. "+t],
+  [/How you notice/, (m,t) => "So how would you even spot this? "+t],
+  [/What to fix first/, (m,t) => "Now, if this were your shift, here's what I'd fix first. "+t],
+  [/Impact/, (m,t) => "What does this mean in practice? "+t],
+  [/^(After the fix|Fix|Recovery path)/, (m,t) => "Alright, so how do we fix it? "+t],
+  [/Data loss/, (m,t) => "And this is the painful bit. "+t],
+  [/Captain .* has crashed/, (m,t) => "The captain just went down. Don't worry, the others are going to vote for a new one. "+t],
+  [/New captain/, (m,t) => "We have a new captain! Scheduled searches are running again."],
+  [/Example situation/, (m,t) => "Let me give you an example. "+t],
+  [/72 hours later/, (m,t) => "Now let's fast forward three days. "+t],
+  [/recovered$/, (m,t,title) => "Great, "+title.replace(" recovered","")+" is back. "+t.replace("Back online.","")],
+  [/How the admin/, (m,t) => "Behind the scenes, someone had to sort this out. "+t],
+  [/Indexer added/, (m,t) => "Let's give the cluster some help. "+t],
+  [/Incoming data/, (m,t,title) => "Let's change the traffic. "+title+". "+t]
+];
+function lineFor(title,text){
+  const hit = CHAT.find(([r]) => r.test(title));
+  return spoken(hit ? hit[1](title.match(hit[0]), text, title) : title.replace(/\?$/,"")+". "+text);
+}
+const voiceBusy = () => performance.now() < voiceUntil;
+function hush(){ talking++; voiceUntil = 0; if (synth) synth.cancel(); }
+function narrate(title,text){
+  if (!synth) return;
+  hush();
+  if (!voiceOn || exporting || title === "Cluster healthy" || document.body.dataset.view !== "sim" || isDisplay()) return;
+  // short sentences sound more natural, and some browsers cut off long ones
+  const parts = lineFor(title,text).match(/[^.!?]+[.!?]*/g) || [], turn = talking;
+  const voice = voices.find(v => v.name === $("voicesel").value) || voices[0];
+  voiceUntil = performance.now() + 2500 + parts.join("").length*95;   // safety limit if the browser never reports the end
+  utterances = parts.map((part,n) => {
+    const u = new SpeechSynthesisUtterance(part.trim());
+    if (voice){ u.voice = voice; u.lang = voice.lang; }
+    u.rate = .97; u.pitch = 1.03;
+    u.onend = u.onerror = () => { if (turn === talking && n === parts.length-1) voiceUntil = performance.now()+700; };
+    return u;
+  });
+  utterances.forEach(u => synth.speak(u));
+}
+function voiceUI(){
+  $("coVoice").textContent = voiceOn ? "🗣 Voice on" : "🔇 Voice off";
+  $("voiceon").checked = voiceOn;
+}
+function setVoice(on){
+  voiceOn = on; voiceUI();
+  try { localStorage.setItem("softmania-voice", on ? "on" : "off"); } catch (e) {}
+  if (on) narrate($("coTitle").textContent, $("coText").textContent); else hush();
+}
+$("coVoice").hidden = !synth;
+$("coVoice").onclick = () => setVoice(!voiceOn);
+$("voiceon").onchange = e => setVoice(e.target.checked);
+$("voicesel").onchange = () => { try { localStorage.setItem("softmania-voicename", $("voicesel").value); } catch (e) {} narrate("Voice check","Hi! I'll be walking you through the cluster. Sound good?"); };
+if (synth){ synth.onvoiceschanged = loadVoices; addEventListener("pagehide", hush); }
 
 /* ---------- component details (sample values) ---------- */
 let openKey = null, infoHTML = "";
@@ -1323,7 +1497,7 @@ $("infoClose").onclick = () => { openKey = null; $("info").hidden = true; };
 addEventListener("keydown", e => { if (e.key === "Escape") $("infoClose").onclick(); });
 $("sound").onclick = () => {
   soundOn = !soundOn; $("sound").textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
-  if (!soundOn && ac) ac.suspend(); else sfx("click");
+  if (!soundOn){ hush(); if (ac) ac.suspend(); } else sfx("click");
 };
 
 /* ---------- recording: 3D view + labels + callout + sound ---------- */
@@ -1414,7 +1588,7 @@ function startRecording(){
       break;
     } catch (e){ rec = null; }
   }
-  note.textContent = rec ? "Recording "+W+"×"+H+"… (3D view, labels, explanation, sound)" : "Could not start recording. Try 1080p.";
+  note.textContent = rec ? "Recording "+W+"×"+H+"… (3D view, labels, explanation, sound effects; the voice is not recorded)" : "Could not start recording. Try 1080p.";
 }
 let lastVideo = null;
 function finishRecording(){
@@ -1518,6 +1692,7 @@ function continueLive(){
   runs.unshift(curRun); runs.length = Math.min(runs.length, 20); persist(); histDirty = true;
 }
 function replayTick(dt){
+  if (voiceBusy()) replay.since = Math.max(replay.since, performance.now()-5200);
   if (replay.playing && performance.now() - replay.since > 6500 / +$("speed").value) replayMove(1);
 }
 function historyUI(){
@@ -1731,12 +1906,15 @@ $("scenlist").onclick = e => { const b = e.target.closest("button[data-play]"); 
 
 /* ---------- guided player ---------- */
 let guided = null;
-function endScenario(){ guided = null; }
+function endScenario(){ guided = null; document.body.classList.remove("playing","focus"); hush(); }
+function ctlUI(){ $("ctl").textContent = document.body.classList.contains("focus") ? "☰ Show controls" : "✕ Hide controls"; }
+$("ctl").onclick = () => { document.body.classList.toggle("focus"); ctlUI(); };
 function startScenario(id, auto){
   const sc = SCENARIOS.find(x => x.id === id); if (!sc) return;
   exitReplay(); endScenario(); demo = null; if (curRun) curRun.closed = true; histDirty = true; paused = false;
   VOL = 1; volumeUI(); reset(); lastUI = ""; $("stepmode").checked = true; show("sim");
   guided = {sc, i:0, auto, hold:0, said:-1, since:performance.now()};
+  document.body.classList.add("playing","focus"); ctlUI();
   say("▶ "+sc.title, sc.about+" The environment is healthy right now. Press Next to begin.", "click", null, "Watch for:<ul>"+sc.learn.map(l => "<li>"+l+"</li>").join("")+"</ul>");
   window.scrollTo(0,0);
 }
@@ -1759,8 +1937,8 @@ function guide(){
   }
   $("callout").hidden = false;
   if (guided.said !== said){ guided.said = said; guided.since = performance.now(); }
-  if (b.disabled || paused) guided.since = performance.now();
-  else if (guided.auto && b.dataset.act !== "finish" && performance.now()-guided.since > 7500/+$("speed").value){ guided.since = performance.now(); b.click(); }
+  if (b.disabled || paused || voiceBusy()) guided.since = performance.now();
+  else if (guided.auto && b.dataset.act !== "finish" && performance.now()-guided.since > (voiceOn && synth ? 1200 : 7500)/+$("speed").value){ guided.since = performance.now(); b.click(); }
 }
 function scenarioNext(kind){
   if (kind === "finish"){ endScenario(); show("scen"); return; }
@@ -1772,7 +1950,8 @@ $("coExit").onclick = () => { endScenario(); $("reset").onclick(); show("scen");
 
 /* ---------- pages ---------- */
 function show(v){
-  if (v !== "sim" && rec) rec.stop();
+  if (v !== "sim"){ if (rec) rec.stop(); hush(); }
+  if (v !== "sim" && ac && bed){ bed.out.gain.setTargetAtTime(0, ac.currentTime, .2); fire.out.gain.setTargetAtTime(0, ac.currentTime, .2); }
   document.body.dataset.view = v;
   document.querySelectorAll("nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === v));
   if (v === "sim" && !three){
@@ -1827,7 +2006,7 @@ function mirrorFrame(dt){
   const text = !heard ? "Waiting for the control window… keep it open in this same browser." : performance.now()-heard > 70000 ? "Control window lost. Reopen it to resume." : "";
   if ($("waiting").textContent !== text) $("waiting").textContent = text;
 }
-function beDisplay(){ endScenario(); show("sim"); document.body.classList.add("display"); $("flowsnd").checked = false; soundOn = false; }
+function beDisplay(){ endScenario(); voiceOn = false; show("sim"); document.body.classList.add("display"); $("flowsnd").checked = false; soundOn = false; }
 $("asdisplay").onclick = () => { exitReplay(); beDisplay(); };
 $("leavedisplay").onclick = () => { document.body.classList.remove("display"); history.replaceState(null,"",location.pathname); $("reset").onclick(); };
 function setTheme(light){
@@ -1840,7 +2019,7 @@ function setTheme(light){
 $("theme").onclick = () => setTheme(!isLight());
 $("hide3d").onchange = e => document.body.classList.toggle("nostage", e.target.checked);
 
-buildPanels(); reset(); volumeUI(); show("home");
+loadVoices(); buildPanels(); reset(); volumeUI(); voiceUI(); show("home");
 try { if (localStorage.getItem("softmania-theme") === "light") setTheme(true); } catch (e) {}
 if (location.hash === "#display") beDisplay();
 let last = performance.now();
@@ -1853,14 +2032,14 @@ function frame(now){
   }
   // the clock only runs while the simulator is open
   if (document.body.dataset.view !== "sim") return requestAnimationFrame(frame);
-  if (!paused) tick(dt);
+  if (!paused && !(guided && voiceBusy())) tick(dt);
   capture();
   if (!replay && curRun && curRun.steps.length > 1 && curRun.steps.length !== lastDiffAt){
     lastDiffAt = curRun.steps.length;
     const d = changes(curRun.steps[lastDiffAt-2].state, curRun.steps[lastDiffAt-1].state), ex = curRun.steps[lastDiffAt-1].example;
     if (d.length) $("coExample").innerHTML = ex+"<ul>"+d.slice(0,6).map(x => "<li>"+x+"</li>").join("")+(d.length > 6 ? "<li>and "+(d.length-6)+" more</li>" : "")+"</ul>";
   }
-  ui(); historyUI(); tierUI(); activityUI(); if (!exporting) syncSend(); refreshInfo(); crackle(); flowSound(); loadPanel();
+  ui(); historyUI(); tierUI(); activityUI(); if (!exporting) syncSend(); refreshInfo(); ambience(); loadPanel();
   const busy = !script.length && (clock < busyUntil || jobs.length > 0);
   $("coNext").hidden = !$("stepmode").checked || (!script.length && (down.cm || (announced && peers.every(p => p.alive === p.known))));
   $("coNext").disabled = busy || (goNext && !script.length);
