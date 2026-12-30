@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Splunk Indexer Cluster 3D Failover Simulator</title>
+<title>Splunk Cluster Simulation Lab</title>
 <meta name="claude:search" content="Interactive 3D simulation of a Splunk indexer cluster with a cluster manager, three indexers and two intermediate heavy forwarders, with search head cluster and management nodes. Fail and recover any component, follow each step with a moving camera, and tick through the activities that resolve each failure.">
 <style>
 :root{--bg:#0b1220;--panel:#121b2d;--line:#26344f;--ink:#e8eefb;--dim:#93a3c0;--P:#ffc83d;--S:#35d07f;--N:#6c7fa6;--bad:#ff5d6c;--acc:#4cc3ff;--btn:#1b2741;--tag:#0b1220d9;--pop:#121b2df5;--call:#10213ff2;--well:#080e1a;--wellink:#c9d6ef;--box:#0e1628;--cur:#14355c;--track:#26344f;--onacc:#04111f;color-scheme:dark}
@@ -20,7 +20,7 @@ button:hover{border-color:var(--acc)}
 #brand{display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap;overflow:hidden}
 #brand b{color:var(--acc)}#waiting{color:var(--P);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis}
 #leavedisplay{display:none;padding:2px 9px;min-height:0}#theme{margin-left:auto;padding:2px 10px;min-height:0;font-size:12px}body.display #theme{display:none}
-#app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100vh - 36px);height:calc(100dvh - 36px)}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 390px;height:calc(100vh - 46px);height:calc(100dvh - 46px)}
 #stage{position:relative;overflow:hidden;min-height:360px;cursor:grab}
 #stage canvas{display:block;touch-action:none}
 .tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;background:var(--tag);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:12px;text-align:center;line-height:1.3;z-index:1}
@@ -43,8 +43,8 @@ button:hover{border-color:var(--acc)}
 .bar i{position:absolute;left:0;top:0;bottom:0}
 .bar b{position:relative;font-weight:600;text-shadow:0 0 3px var(--panel)}
 #loads{font-size:12px}
-#loads div{display:grid;grid-template-columns:64px 1fr 1fr;gap:6px;align-items:center;margin:3px 0}
-#loads .bar{width:100%}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.hrow i{font-style:normal;font-size:11px}.hrow small{color:var(--dim)}.hrow .bar{width:100%}
  #impact th{text-align:left}#impact td{text-align:left;padding:2px 6px}.l0{color:var(--S)}.l1{color:var(--P)}.l2{color:var(--bad)}
 button.dead{border-color:var(--bad);color:var(--bad)}
 #preview{width:100%;margin-top:6px;border-radius:8px}
@@ -59,7 +59,7 @@ button.dead{border-color:var(--bad);color:var(--bad)}
  .screenbox{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.screenbox .row{margin:6px 0}
 a.btn{display:inline-block;color:var(--ink);text-decoration:none;background:var(--btn);border:1px solid var(--acc);border-radius:7px;padding:6px 10px}
 body.display #app{grid-template-columns:minmax(0,1fr)}body.display #side{display:none}
-body.display #stage{height:calc(100vh - 36px);height:calc(100dvh - 36px);position:relative}
+body.display #stage{height:calc(100vh - 46px);height:calc(100dvh - 46px);position:relative}
 body.display #callout button{display:none}body.display #leavedisplay{display:inline-block}
 body.display #callout{width:min(420px,calc(100% - 20px));font-size:15px}
 body.nostage #stage canvas,body.nostage #stage .tag,body.nostage #zoombar,body.nostage #legend{visibility:hidden}
@@ -105,83 +105,175 @@ th{color:var(--dim);font-weight:500}
   #info{left:6px;right:6px;top:6px;width:auto}
   #zoombar{right:6px;bottom:6px}
 }
+#brand{height:46px}#brand b{white-space:nowrap}#brand nav{display:flex;gap:4px;margin-left:auto}
+#brand nav button{min-height:0;padding:4px 11px;background:transparent;border-color:transparent}
+#brand nav button.on{border-color:var(--acc);background:var(--btn);font-weight:700}
+#theme{margin-left:0!important}
+body:not([data-view=sim]) #app,body:not([data-view=home]) #home,body:not([data-view=scen]) #scen{display:none}
+body.display nav{display:none}
+.page{max-width:940px;margin:0 auto;padding:28px 18px 56px}
+.hero{text-align:center;padding:26px 0 10px}.hero h1{font-size:clamp(26px,5vw,42px);line-height:1.15;margin:12px 0}
+.hero p{font-size:16px;color:var(--dim);max-width:660px;margin:0 auto 18px}
+.badge{display:inline-block;border:1px solid var(--P);color:var(--P);border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.primary{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:700}
+.page h2{font-size:20px;margin:34px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card b{display:block;margin-bottom:4px}.card span{color:var(--dim);font-size:13px}
+.note{border-left:3px solid var(--P);background:var(--panel);border-radius:8px;padding:11px 14px;margin-top:24px}
+.sc{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.sc summary{cursor:pointer;padding:12px 14px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sc summary em{font-style:normal;font-weight:400;font-size:11px;border:1px solid var(--line);border-radius:20px;padding:1px 9px;color:var(--dim);margin-left:auto}
+.sc[open]{border-color:var(--acc)}.sc .body{padding:0 14px 14px}
+.sc h4{margin:10px 0 4px;font-size:13px}.sc ul,.sc ol{margin:0;padding-left:20px}
+#coScen{display:block;color:var(--dim);font-size:11px;margin-bottom:3px;padding-right:36px}#coScen:empty{display:none}
+#simbadge{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:1;font-size:11px;white-space:nowrap;background:var(--tag);border:1px solid var(--P);color:var(--P);border-radius:20px;padding:2px 10px;pointer-events:none}
+.sec{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 10px}
+.sec>summary{cursor:pointer;font-weight:700;padding:9px 0}.sec[open]{padding-bottom:10px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px 34px;gap:5px;align-items:center;margin:4px 0}
+.step button{min-height:30px;padding:0}.step output{text-align:center;font-weight:700}
+#vol{width:100%}
+#flowsum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#flowsum div{background:var(--box);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+#flowsum small{display:block;color:var(--dim)}
+@media (max-width:800px){
+  #brand{gap:6px;padding:0 6px;font-size:12px}#brand b .by{display:none}#brand nav button{padding:4px 6px;min-height:36px}
+  #theme .long{display:none}#simbadge{display:none}
+}
 </style>
-<header id="brand"><b>Created by Soft Mania</b><span id="waiting"></span><button id="theme">☀ Light theme</button><button id="leavedisplay">Show controls</button></header>
+<header id="brand"><b><span class="by">Created by </span>Soft Mania</b><span id="waiting"></span><nav><button data-go="home">Home</button><button data-go="scen">Scenarios</button><button data-go="sim">Simulator</button></nav><button id="theme">☀<span class="long"> Light theme</span></button><button id="leavedisplay">Show controls</button></header>
+<main id="home"><div class="page">
+  <section class="hero">
+    <span class="badge">🧪 SIMULATION PLATFORM · for learning</span>
+    <h1>Splunk Cluster Simulation Lab</h1>
+    <p>Break a clustered Splunk environment on purpose and watch how it reacts, one step at a time. Everything here is simulated in your browser. It never connects to a real Splunk server, so nothing can go wrong.</p>
+    <div class="cta"><button class="primary" data-go="scen">▶ Start learning with scenarios</button><button data-go="sim">Open the free-play simulator</button></div>
+  </section>
+  <h2>What is this portal?</h2>
+  <p>It is a practice ground for people learning how a Splunk Enterprise <b>cluster environment</b> works. Reading that "the cluster manager repairs the cluster" is one thing. Here you can see the indexer crash, watch the manager notice it, follow each bucket copy moving, and check what users would experience meanwhile.</p>
+  <h2>How you learn</h2>
+  <div class="cards">
+    <div class="card"><b>1. Pick a scenario</b><span>Open a section in the scenario library to read what it covers.</span></div>
+    <div class="card"><b>2. Press Play</b><span>The scenario explains itself step by step, with examples. Or go at your own pace.</span></div>
+    <div class="card"><b>3. Watch the cluster</b><span>The 3D view zooms to what is happening. Component health shows the load on every server.</span></div>
+    <div class="card"><b>4. Experiment</b><span>Add indexers, search heads, forwarders and data sources. Turn the data volume up and see what gives way.</span></div>
+  </div>
+  <h2>What is inside the simulated environment</h2>
+  <div class="cards">
+    <div class="card"><b>Data sources</b><span>Linux and Windows servers with forwarders, routers and switches sending syslog.</span></div>
+    <div class="card"><b>Forwarder tier</b><span>Intermediate heavy forwarders that balance data across indexers and queue it when they cannot deliver.</span></div>
+    <div class="card"><b>Indexer cluster</b><span>Indexers holding replicated buckets, coordinated by a cluster manager.</span></div>
+    <div class="card"><b>Search head cluster</b><span>Search heads with an elected captain, plus the deployer.</span></div>
+    <div class="card"><b>Management</b><span>License Manager, Monitoring Console and Deployment Server.</span></div>
+  </div>
+  <div class="note"><b>This is a simulation.</b> Timings are shortened (a 60s heartbeat timeout takes about 4s), capacity and CPU figures are illustrative, and real behaviour depends on your Splunk version and settings. Use it to understand the ideas, and check Splunk documentation before changing production.</div>
+</div></main>
+<main id="scen"><div class="page">
+  <span class="badge">🧪 SIMULATION</span>
+  <h1>Scenario library</h1>
+  <p>Open a scenario to see what you will learn. <b>Play</b> runs it with automatic explanations; <b>Step by step</b> waits for you to press Next.</p>
+  <div id="scenlist"></div>
+</div></main>
 <div id="app">
   <div id="stage">
+    <div id="simbadge">🧪 SIMULATION · no real servers</div>
     <div id="legend"><i style="background:var(--P)"></i>Primary<i style="background:var(--S)"></i>Searchable<i style="background:var(--N)"></i>Non-searchable<span class="hint"><br>Drag = rotate, Shift+drag = move, scroll or pinch = zoom, click = details</span></div>
     <div id="zoombar"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zhome" aria-label="Reset view">⌂</button></div>
-    <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><h2 id="coTitle"></h2><p id="coText"></p><div id="coExample"></div><button id="coPrev" hidden>◀ Back</button> <button id="coPlay" hidden>▶ Play</button> <button id="coNext">Next ▶</button> <button id="coShot" aria-label="Save picture of this step">📷</button></div>
+    <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><small id="coScen"></small><h2 id="coTitle"></h2><p id="coText"></p><div id="coExample"></div><button id="coPrev" hidden>◀ Back</button> <button id="coPlay" hidden>▶ Play</button> <button id="coNext">Next ▶</button> <button id="coShot" aria-label="Save picture of this step">📷</button> <button id="coAuto" hidden></button> <button id="coExit" hidden>Exit scenario</button></div>
     <div id="info" role="dialog" aria-label="Component details" hidden><button id="infoClose" aria-label="Close">✕</button><div id="infoBody"></div><button id="infoFail">Fail / Recover</button></div>
   </div>
   <div id="side">
-    <h1>Splunk Enterprise Environment</h1>
+    <h1>Simulator</h1>
     <div class="row chips" id="chips"></div>
-    <div class="screenbox"><b>Second screen</b>
-      <div class="row"><a id="popout" class="btn" href="https://claude.ai/artifact/2fZS6ig1yJXr9oqAghzH8x#display" target="_blank" rel="noopener">⧉ Open display window</a><button id="asdisplay">Make this the display</button></div>
-      <label><input type="checkbox" id="hide3d"> Hide the 3D view here</label><br><small id="linkstate"></small></div>
-    <div class="row">
-      <button id="f0"></button><button id="f1"></button><button id="f2"></button>
-    </div>
-    <div class="row">
-      <button id="demo">▶ Auto demo</button><button id="pause">Pause</button><button id="reset">Reset</button><button id="sound">🔊 Sound on</button>
-      <select id="rf" aria-label="Replication factor"><option value="3">RF=3, SF=2</option><option value="2">RF=2, SF=2</option></select>
-    </div>
-    <div class="row"><button id="cut">✂ Cut IHF→Indexer network</button><button id="excess" hidden>Remove excess buckets</button></div>
-    <div class="row">
+    <div class="row"><button class="primary" data-go="scen">📚 Scenarios</button><button id="pause">Pause</button><button id="reset">Reset</button><button id="sound">🔊 Sound on</button></div>
+    <div id="now" aria-live="polite"></div>
+    <details class="sec" open><summary>Data volume</summary>
+      <label for="vol">Incoming data: <b id="voltxt"></b></label>
+      <input type="range" id="vol" min="0.25" max="8" step="0.25" value="1">
+      <label>Licence quota <select id="quota"><option value="250">250 GB/day</option><option value="500" selected>500 GB/day</option><option value="1000">1 TB/day</option><option value="2500">2.5 TB/day</option></select></label>
+      <div id="flowsum"></div>
+    </details>
+    <details class="sec" open><summary>Component health</summary><div id="loads"></div></details>
+    <details class="sec"><summary>Build your environment</summary><div id="builder"></div><small>Changing a number rebuilds the environment and restarts the simulation.</small><div class="row"><button id="defaults">Restore default size</button></div></details>
+    <details class="sec" open><summary>Break or recover a component</summary>
+      <div class="row" id="comps"></div>
+      <div class="row"><button id="cut">✂ Cut IHF→Indexer network</button><button id="excess" hidden>Remove excess buckets</button></div>
+      <div class="row"><button id="healall">↻ Recover all</button><button id="static" hidden>Static captain</button><button id="demo">▶ Tour of failures</button></div>
+      <details id="custom"><summary>Fail several at once</summary><div class="row" id="checks"></div><button id="runcustom">▶ Run selected</button></details>
+    </details>
+    <details class="sec"><summary>View options</summary>
+      <div class="row"><select id="rf" aria-label="Replication factor"><option value="3">RF=3, SF=2</option><option value="2">RF=2, SF=2</option></select></div>
       <label><input type="checkbox" id="stepmode" checked> Step-by-step (Next)</label>
-      <label><input type="checkbox" id="showload"> CPU / Memory</label>
+      <label><input type="checkbox" id="showload"> CPU / Memory on 3D labels</label>
       <label><input type="checkbox" id="flowsnd" checked> Flow sound</label>
       <label><input type="checkbox" id="followcam" checked> Follow-action camera</label>
-    </div>
-    <div id="loads" hidden></div>
-    <div class="row"><button data-k="cm"></button><button data-k="hf0"></button><button data-k="hf1"></button><button data-k="syslog"></button><button data-k="sh0"></button><button data-k="sh1"></button><button data-k="sh2"></button><button data-k="dep"></button><button data-k="lm"></button><button data-k="mc"></button><button data-k="ds"></button></div>
-    <div class="row"><select id="combo" aria-label="Combined failure demo"><option value="">Combination demo…</option><option value="cmidx">CM + 1 indexer</option><option value="hfidx">IHF-1 + 2 indexers</option><option value="shm">2 search heads</option><option value="allidx">3 indexers (back pressure)</option><option value="mgmt">LM + MC + DS + Deployer</option><option value="dr">CM + IDX-2 + SH-1 + LM</option></select><button id="healall">↻ Recover all</button><button id="static" hidden>Static captain</button></div>
-    <details id="custom"><summary>Custom combination</summary><div class="row"><label><input type="checkbox" value="idx0">IDX-1</label><label><input type="checkbox" value="idx1">IDX-2</label><label><input type="checkbox" value="idx2">IDX-3</label><label><input type="checkbox" value="cm">Cluster Manager</label><label><input type="checkbox" value="hf0">IHF-1</label><label><input type="checkbox" value="hf1">IHF-2</label><label><input type="checkbox" value="syslog">Syslog server</label><label><input type="checkbox" value="sh0">SH-1</label><label><input type="checkbox" value="sh1">SH-2</label><label><input type="checkbox" value="sh2">SH-3</label><label><input type="checkbox" value="dep">Deployer</label><label><input type="checkbox" value="lm">License Manager</label><label><input type="checkbox" value="mc">Monitoring Console</label><label><input type="checkbox" value="ds">Deployment Server</label></div><button id="runcustom">▶ Run selected</button></details>
-    <div class="row"><select id="quality" aria-label="Video quality"><option value="1920">1080p HD</option><option value="2560">1440p</option><option value="3840">4K (needs a fast computer)</option></select><button id="record">● Record</button><button id="save" hidden>⬇ Save video</button></div>
-    <small id="recnote"></small><video id="preview" controls playsinline hidden></video>
-    <div id="now" aria-live="polite"></div>
-    <h1 style="margin-top:14px;font-size:14px">Scenario history</h1>
-    <div id="replaybar" hidden><b id="rpos"></b>
-      <div class="row"><button id="rprev">◀ Back</button><button id="rplay">▶ Play</button><button id="rnext">Forward ▶</button>
-      <select id="speed" aria-label="Replay speed"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div>
-      <div class="row"><button id="rlive">Continue live from here</button><button id="rexit">Exit replay</button></div></div>
-    <div class="row"><button id="shot">📷 Save picture of current step</button></div><small id="picnote" role="status"></small>
-    <div id="history"></div>
-    <div class="row"><button id="clearhist" hidden>Clear history</button></div>
-    <h1 style="margin-top:14px;font-size:14px">Resolution activities</h1>
-    <div id="activities"></div>
-    <h1 style="margin-top:14px;font-size:14px">Impact</h1>
-    <table id="impact"></table>
-    <h1 style="margin-top:14px;font-size:14px">Bucket copies</h1>
-    <table id="tbl"></table>
-    <h1 style="margin-top:14px;font-size:14px">Cluster manager log</h1>
-    <ul id="log"></ul>
+    </details>
+    <details class="sec"><summary>Second screen and recording</summary>
+      <div class="row"><a id="popout" class="btn" href="https://claude.ai/artifact/2fZS6ig1yJXr9oqAghzH8x#display" target="_blank" rel="noopener">⧉ Open display window</a><button id="asdisplay">Make this the display</button></div>
+      <label><input type="checkbox" id="hide3d"> Hide the 3D view here</label><br><small id="linkstate"></small>
+      <div class="row"><select id="quality" aria-label="Video quality"><option value="1920">1080p HD</option><option value="2560">1440p</option><option value="3840">4K (needs a fast computer)</option></select><button id="record">● Record</button><button id="save" hidden>⬇ Save video</button></div>
+      <small id="recnote"></small><video id="preview" controls playsinline hidden></video>
+      <div class="row"><button id="shot">📷 Save picture of current step</button></div><small id="picnote" role="status"></small>
+    </details>
+    <details class="sec" open><summary>Resolution activities</summary><div id="activities"></div></details>
+    <details class="sec"><summary>Impact</summary><table id="impact"></table></details>
+    <details class="sec"><summary>Scenario history</summary>
+      <div id="replaybar" hidden><b id="rpos"></b>
+        <div class="row"><button id="rprev">◀ Back</button><button id="rplay">▶ Play</button><button id="rnext">Forward ▶</button>
+        <select id="speed" aria-label="Replay speed"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div>
+        <div class="row"><button id="rlive">Continue live from here</button><button id="rexit">Exit replay</button></div></div>
+      <div id="history"></div>
+      <div class="row"><button id="clearhist" hidden>Clear history</button></div>
+    </details>
+    <details class="sec"><summary>Bucket copies</summary><div style="overflow-x:auto"><table id="tbl"></table></div></details>
+    <details class="sec"><summary>Cluster manager log</summary><ul id="log"></ul></details>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 "use strict";
-const SF = 2, NB = 6, NAMES = ["IDX-1","IDX-2","IDX-3"];
+const SF = 2;
+/* ---------- environment size and data volume (changed by the learner) ---------- */
+const DEF = {idx:3, sh:3, hf:2, linux:20, windows:16, router:8, switch:10};
+const LIMITS = {idx:[3,8,1], sh:[3,7,1], hf:[1,5,1], linux:[0,40,4], windows:[0,40,4], router:[0,24,2], switch:[0,30,2]};
+const RATE = {linux:.1, windows:.12, router:.03, switch:.02}, HFCAP = 8, IDXCAP = 3.5;
+let overQuota = false, extra = 0, CFG = {...DEF}, VOL = 1, QUOTA = 500, NB = 6, NAMES = [], LABEL = {};
+const seq = n => [...Array(n).keys()];
+const majority = () => Math.floor(CFG.sh/2)+1;
+function topology(){
+  NB = Math.min(16, Math.max(6, CFG.idx*2));
+  NAMES = seq(CFG.idx).map(i => "IDX-"+(i+1));
+  LABEL = {};
+  NAMES.forEach((n,i) => LABEL["idx"+i] = n);
+  LABEL.cm = "Cluster Manager";
+  seq(CFG.hf).forEach(i => LABEL["hf"+i] = "IHF-"+(i+1));
+  LABEL.syslog = "Syslog server";
+  seq(CFG.sh).forEach(i => LABEL["sh"+i] = "SH-"+(i+1));
+  Object.assign(LABEL, {dep:"Deployer", lm:"License Manager", mc:"Monitoring Console", ds:"Deployment Server"});
+}
+try { const e = JSON.parse(localStorage.getItem("softmania-env")); if (e) for (const k in DEF) if (Number.isFinite(e[k])) CFG[k] = Math.max(LIMITS[k][0], Math.min(LIMITS[k][1], e[k])); } catch (e) {}
+topology();
 const $ = id => document.getElementById(id);
 let RF = 3, peers, buckets, clock = 0, busyUntil = 0, jobs = [], gen = 1, paused = false, demo = null, needRebalance = false, announced = true;
 
 /* ---------- simulation ---------- */
 let hfq = 0, netCut = false, qStage = 0, goNext = false, said = 0;
-const reachable = () => netCut ? [] : [0,1,2].filter(i => peers[i].alive);
+const reachable = () => netCut ? [] : seq(CFG.idx).filter(i => peers[i].alive);
 function reset(){
-  camFocus = null; camSerial++;
+  if (extra){ CFG.idx -= extra; extra = 0; topology(); rebuild(); buildPanels(); }
+  camFocus = null; camSerial++; overQuota = false;
   clock = 0; busyUntil = 0; jobs = []; gen = 1; demo = null; needRebalance = false; announced = true; hfq = 0; netCut = false; qStage = 0; goNext = false; down = {}; captain = 0; election = 0; staticCap = false; violation = false; script = [];
   // alive = real state of the server, known = what the manager believes
-  peers = [0,1,2].map(() => ({alive:true, known:true, since:0}));
+  peers = seq(CFG.idx).map(() => ({alive:true, known:true, since:0}));
   buckets = [];
   for (let b = 0; b < NB; b++){
-    const c = [null,null,null];
-    c[b%3] = "P"; c[(b+1)%3] = "S"; if (RF === 3) c[(b+2)%3] = "N";
+    const c = Array(CFG.idx).fill(null);
+    c[b%CFG.idx] = "P"; c[(b+1)%CFG.idx] = "S"; if (RF === 3) c[(b+2)%CFG.idx] = "N";
     buckets.push({id:b+1, c});
   }
   $("log").innerHTML = "";
-  say("Cluster healthy", "The heavy forwarders get the peer list from the cluster manager (indexer discovery) and load-balance across 3 indexers. RF="+RF+" means "+RF+" copies of every bucket; SF=2 means 2 of them are searchable. Fail a component, or click a server to see its details.", "silent", null);
+  say("Cluster healthy", "The heavy forwarders get the peer list from the cluster manager (indexer discovery) and load-balance across "+CFG.idx+" indexers. RF="+RF+" means "+RF+" copies of every bucket; SF=2 means 2 of them are searchable. Fail a component, or click a server to see its details.", "silent", null);
   incidents = {};
 }
 let lastDiffAt = 0, camFocus = null, camSerial = 0, focusAt = 0;
@@ -223,7 +315,7 @@ function recover(i){
 function manage(){
   if (down.cm) return 0.3;
   // 1. membership changes
-  for (let i = 0; i < 3; i++){
+  for (let i = 0; i < CFG.idx; i++){
     const p = peers[i];
     if (!p.alive && p.known && clock - p.since >= 4){
       p.known = false; gen++; needRebalance = false; jobs = jobs.filter(j => j.to !== i && j.from !== i);
@@ -263,11 +355,14 @@ function manage(){
   }
   // 4. replication factor: stream copies to peers that lack them
   const rep = [];
+  const held = i => buckets.filter(b => b.c[i]).length + rep.filter(j => j.to === i).length;
   buckets.forEach(b => {
     let have = count(b,"PSN"), s = count(b,"PS");
     if (!have) return;
     const from = b.c.findIndex((v,i) => v && up(i));
-    b.c.forEach((v,i) => {
+    // least loaded peers receive the new copies first
+    seq(CFG.idx).sort((x,y) => held(x)-held(y)).forEach(i => {
+      const v = b.c[i];
       if (!v && up(i) && have < RF){ rep.push({b, from, to:i, as:s < SF ? "S" : "N"}); have++; s++; }
     });
   });
@@ -279,9 +374,9 @@ function manage(){
   // 5. rebalance primaries after a rejoin
   if (needRebalance){
     needRebalance = false;
-    const load = [0,0,0];
+    const load = Array(CFG.idx).fill(0);
     buckets.forEach(b => {
-      const opts = [0,1,2].filter(i => up(i) && (b.c[i] === "P" || b.c[i] === "S"));
+      const opts = seq(CFG.idx).filter(i => up(i) && (b.c[i] === "P" || b.c[i] === "S"));
       if (!opts.length) return;
       opts.sort((x,y) => load[x]-load[y]);
       opts.forEach(i => b.c[i] = "S"); b.c[opts[0]] = "P"; load[opts[0]]++;
@@ -294,9 +389,9 @@ function manage(){
     announced = true;
     const n = peers.filter(p => p.known).length, h = health();
     if (h.all && h.sf && h.rf){ sfx("done"); say("✔ Cluster complete", "All data is searchable and both SF and RF are met." + (n < 3 ? " The cluster repaired itself with "+n+" peers." : ""), "silent", null); }
-    else if (!n) say("✖ All indexers are down", "Data cannot be searched. Forwarders hold data in their queues; when the queues fill, inputs block. Recover a peer.", undefined, ["idx0","idx1","idx2"]);
+    else if (!n) say("✖ All indexers are down", "Data cannot be searched. Forwarders hold data in their queues; when the queues fill, inputs block. Recover a peer.", undefined, NAMES.map((_,i) => "idx"+i));
     else if (h.all) say("⚠ Searchable, but not complete", "Only "+n+" peer(s) left. "+(h.sf ? "" : "SF=2 needs 2 peers. ")+"RF="+RF+" needs "+RF+" peers, so the manager cannot fix this until a peer returns.", undefined, peerFocus());
-    else say("✖ Some data is unavailable", "All copies of some buckets are on peers that are down. Search results are partial.", undefined, ["idx0","idx1","idx2"]);
+    else say("✖ Some data is unavailable", "All copies of some buckets are on peers that are down. Search results are partial.", undefined, NAMES.map((_,i) => "idx"+i));
   }
   return 0.3;
 }
@@ -305,20 +400,32 @@ function health(){
   const n = types => b => b.c.filter((v,i) => v && peers[i].alive && types.includes(v)).length;
   return { all: buckets.every(searchable), sf: buckets.every(b => n("PS")(b) >= SF), rf: buckets.every(b => n("PSN")(b) >= RF) };
 }
-const peerFocus = () => ["cm", ...[0,1,2].filter(up).map(i => "idx"+i)];
+const peerFocus = () => ["cm", ...seq(CFG.idx).filter(up).map(i => "idx"+i)];
 const excessList = () => buckets.filter(b => count(b,"PSN") > RF);
 
-/* Intermediate forwarder queues: they fill when no indexer can be reached. */
+/* Data flow in MB/s: what arrives, what each tier can handle, what gets through. */
+const incoming = () => (CFG.linux*RATE.linux + CFG.windows*RATE.windows + (down.syslog ? 0 : CFG.router*RATE.router + CFG.switch*RATE.switch)) * VOL;
+function flow(){
+  const I = incoming(), H = hfUp().length*HFCAP;
+  const X = reachable().reduce((a,i) => a + IDXCAP*(jobs.some(j => j.to === i || j.from === i) ? .85 : 1), 0);
+  const cap = Math.min(H,X);
+  return {I, H, X, cap, accepted: hfq > 0 ? cap : Math.min(I,cap)};
+}
+const mb = v => v.toFixed(1)+" MB/s";
+const gbDay = () => { const f = flow(); return Math.round(Math.min(f.I, f.accepted)*86.4); };
+/* Intermediate forwarder queues fill whenever more arrives than can be delivered. */
 function queues(dt){
   if (!hfUp().length) return;
-  if (!reachable().length){
-    hfq = Math.min(100, hfq + dt*7);
-    if (qStage === 0){ qStage = 1; say("Queues filling (1/3)", "The intermediate forwarders cannot reach any indexer. Data piles up in the output (tcpout) queue. With useACK=true, unacknowledged data also stays in the wait queue.", "block", ["hf0","hf1"]); }
-    if (qStage === 1 && hfq >= 50){ qStage = 2; say("Queues at 50% (2/3)", "The blocked output queue causes the pipeline queues behind it (indexing, typing, merging, parsing) to fill one after another.", "block", ["hf0","hf1"]); }
-    if (qStage === 2 && hfq >= 100){ qStage = 3; say("⛔ Back pressure! Queues FULL (3/3)", "The limit is reached. The IHFs stop accepting new data. Universal Forwarders block and pause reading files, remembering their position. Files keep accumulating on the syslog server disk. (A direct UDP input would lose data.)", "block", ["hf0","hf1","syslog"]); }
+  const f = flow(), focus = seq(CFG.hf).map(i => "hf"+i);
+  if (f.I > f.cap + .01){
+    hfq = Math.min(100, hfq + dt*Math.max(1.8, 7*(f.I-f.cap)/f.I));
+    const why = !reachable().length ? "The intermediate forwarders cannot reach any indexer." : f.X <= f.H ? mb(f.I)+" is arriving but the indexers can only write "+mb(f.X)+"." : mb(f.I)+" is arriving but the forwarders can only process "+mb(f.H)+".";
+    if (qStage === 0 && hfq >= 15){ qStage = 1; say("Queues filling (1/3)", why+" Data piles up in the output (tcpout) queue. With useACK=true, unacknowledged data also stays in the wait queue.", "block", focus); }
+    if (qStage === 1 && hfq >= 50){ qStage = 2; say("Queues at 50% (2/3)", "The blocked output queue causes the pipeline queues behind it (indexing, typing, merging, parsing) to fill one after another.", "block", focus); }
+    if (qStage === 2 && hfq >= 100){ qStage = 3; say("⛔ Back pressure! Queues FULL (3/3)", "The limit is reached. The IHFs "+(f.cap ? "only accept as much as they can deliver" : "stop accepting new data")+". Universal Forwarders slow down or pause reading files, remembering their position. Files keep accumulating on the source disks. (A direct UDP input would lose data.)", "block", [...focus,"syslog"]); }
   } else if (hfq > 0){
-    hfq = Math.max(0, hfq - dt*16);
-    if (hfq === 0){ qStage = 0; say("✔ Queues drained, flow resumed", "An indexer is reachable again and the queued data has been delivered. Forwarders resume reading from where they stopped.", "done", null); }
+    hfq = Math.max(0, hfq - dt*Math.max(2.5, 16*(f.cap-f.I)/f.cap));
+    if (hfq === 0){ qStage = 0; say("✔ Queues drained, flow resumed", "Capacity is higher than the incoming rate again, so the queued data has been delivered. Forwarders resume reading from where they stopped.", "done", undefined); }
   }
 }
 function tick(dt){
@@ -350,28 +457,26 @@ function ui(){
   if (key === lastUI) return; lastUI = key;
   $("chips").innerHTML = [["All data searchable",h.all],["SF met",h.sf],["RF met",h.rf]]
     .map(([t,ok]) => '<span class="'+(ok?"":"no")+'">'+(ok?"✔ ":"✖ ")+t+"</span>").join("");
-  peers.forEach((p,i) => $("f"+i).textContent = (p.alive ? "✖ Fail " : "↻ Recover ")+NAMES[i]);
   $("pause").textContent = paused ? "Resume" : "Pause";
   $("excess").hidden = !ex.length;
   $("tbl").innerHTML = "<tr><th>Bucket</th>"+NAMES.map(n => "<th>"+n+"</th>").join("")+"</tr>" +
     buckets.map(b => "<tr><th>B"+b.id+"</th>"+b.c.map((v,i) =>
       '<td class="'+(v?"c"+v:"")+(peers[i].alive?"":" off")+'">'+(v ? {P:"Primary",S:"Search",N:"Non-srch"}[v] : "–")+"</td>").join("")+"</tr>").join("");
 }
-[0,1,2].forEach(i => $("f"+i).onclick = () => toggle("idx"+i));
-document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => toggle(b.dataset.k));
+$("comps").onclick = e => { const b = e.target.closest("button[data-k]"); if (b) toggle(b.dataset.k); };
 $("pause").onclick = () => paused = !paused;
-$("reset").onclick = () => { replay = null; if (curRun) curRun.closed = true; histDirty = true; paused = false; reset(); lastUI = ""; };
+$("reset").onclick = () => { endScenario(); VOL = 1; volumeUI(); replay = null; if (curRun) curRun.closed = true; histDirty = true; paused = false; reset(); lastUI = ""; };
 $("rf").onchange = e => { replay = null; if (curRun) curRun.closed = true; histDirty = true; RF = +e.target.value; paused = false; reset(); lastUI = ""; };
 $("excess").onclick = () => {
   if (replay) continueLive();
   const ex = excessList(), ids = ex.map(b => b.id);
   ex.forEach(b => {
-    for (const t of ["N","S"]) for (let i = 2; i >= 0 && count(b,"PSN") > RF; i--)
+    for (const t of ["N","S"]) for (let i = CFG.idx-1; i >= 0 && count(b,"PSN") > RF; i--)
       if (b.c[i] === t && up(i) && (t === "N" || count(b,"PS") > SF)) b.c[i] = null;
   });
   say("Excess copies removed", list(ids)+": this is a manual step (splunk remove excess-buckets). The manager does not delete them on its own.", undefined, peerFocus());
 };
-$("coNext").onclick = () => { sfx("click"); if ($("coNext").dataset.over){ camFocus = null; camSerial++; $("callout").hidden = true; } else if (replay){ replay.playing = false; replayMove(1); } else if (script.length) nextScript(); else goNext = true; };
+$("coNext").onclick = () => { sfx("click"); if (guided && !replay && $("coNext").dataset.act) scenarioNext($("coNext").dataset.act); else if ($("coNext").dataset.over){ camFocus = null; camSerial++; $("callout").hidden = true; } else if (replay){ replay.playing = false; replayMove(1); } else if (script.length) nextScript(); else goNext = true; };
 $("coClose").onclick = () => $("callout").hidden = true;
 $("cut").onclick = () => {
   if (replay) continueLive();
@@ -383,26 +488,25 @@ $("cut").onclick = () => {
 $("demo").onclick = () => fullDemo();
 
 /* ---------- search tier, management nodes, combined failures ---------- */
-const LABEL = {idx0:"IDX-1",idx1:"IDX-2",idx2:"IDX-3",cm:"Cluster Manager",hf0:"IHF-1",hf1:"IHF-2",syslog:"Syslog server",
-  sh0:"SH-1",sh1:"SH-2",sh2:"SH-3",dep:"Deployer",lm:"License Manager",mc:"Monitoring Console",ds:"Deployment Server"};
 let down = {}, captain = 0, election = 0, staticCap = false, violation = false, script = [], scriptAt = 0;
 const isDown = k => k.startsWith("idx") ? !peers[+k[3]].alive : !!down[k];
-const shUp = () => [0,1,2].filter(i => !down["sh"+i]);
-const hfUp = () => [0,1].filter(i => !down["hf"+i]);
-const flowing = () => reachable().length > 0 && hfq < 100 && hfUp().length > 0;
+const shUp = () => seq(CFG.sh).filter(i => !down["sh"+i]);
+const hfUp = () => seq(CFG.hf).filter(i => !down["hf"+i]);
+const flowing = () => flow().cap > 0;
 function tell(steps, kind, focus){ const [first,...rest] = steps; say(first[0], first[1], kind, focus, first[4]); script = rest; scriptAt = clock + 5; }
 function nextScript(){ const s = script.shift(); if (!s) return; if (s[2] === "violate") violation = true; say(s[0], s[1], undefined, s[3], s[4]); scriptAt = clock + 5; }
 
-const FOCUS = {cm:["cm","idx1"], hf0:["hf0","hf1"], hf1:["hf0","hf1"], syslog:["syslog","router","switch"], sh0:["sh0","sh1","sh2"], sh1:["sh0","sh1","sh2"], sh2:["sh0","sh1","sh2"],
-  dep:["dep","sh2"], lm:["lm","cm"], mc:["mc","lm"], ds:["ds","hf1","windows"]};
+const allSH = () => seq(CFG.sh).map(i => "sh"+i), allHF = () => seq(CFG.hf).map(i => "hf"+i);
+const focusFor = k => k.startsWith("sh") ? allSH() : k.startsWith("hf") ? allHF() : {cm:["cm","idx1"], syslog:["syslog","router","switch"],
+  dep:["dep","sh2"], lm:["lm","cm"], mc:["mc","lm"], ds:["ds","hf0","windows"]}[k];
 function failureSteps(k){
   if (k.startsWith("sh")){
     const up = shUp(), was = captain === +k[2], name = LABEL[k];
     if (!up.length) return [["✖ All search heads are down","Users cannot search and alerts do not run. Only indexing continues."]];
-    if (up.length < 2) return [[name+" down: majority lost","A captain needs a majority: 2 of 3 members. Only "+up.length+" remains, so no dynamic captain can be elected."],
-      ["⚠ What stops?","Scheduled searches and alerts stop. You can still run ad hoc searches on the surviving search head."],
+    if (up.length < majority()) return [[name+" down: majority lost","A captain needs a majority: "+majority()+" of "+CFG.sh+" members. Only "+up.length+" remain, so no dynamic captain can be elected."],
+      ["⚠ What stops?","Scheduled searches and alerts stop. You can still run ad hoc searches on the surviving search heads."],
       ["Recovery path","Bring the members back. For disaster recovery only, you can assign a static captain (manual). Even then, KV Store writes do not come back."]];
-    if (was) return [["Captain "+name+" has crashed","The remaining 2 members are still a majority, so a new captain election starts."],
+    if (was) return [["Captain "+name+" has crashed","The remaining "+up.length+" members are still a majority, so a new captain election starts."],
       ["Election in progress","In real life this can take 1-2 minutes. Only ad hoc searches run until it finishes."]];
     return [[name+" (member) is down","The captain ("+(captain < 0 ? "none" : "SH-"+(captain+1))+") stays. The other members take over the jobs."],
       ["Impact","Search capacity drops. A load balancer sends users to the other search heads."]];
@@ -411,8 +515,8 @@ function failureSteps(k){
     ["What is the risk?","If an indexer fails now, nobody can run bucket fix-up: primaries are not reassigned and search results become partial."],
     ["Fix","Restart the manager, or switch to a standby manager."]];
   if (k.startsWith("hf")){
-    if (!hfUp().length) return [["✖ Both IHFs are down","Forwarders have nowhere to send. The UFs block and pause file reading."],["What happens to the data?","While the files stay on disk, forwarders resume from where they stopped once an IHF returns."]];
-    return [[LABEL[k]+" is down","Universal Forwarders auto load balance to the other IHF."],["Impact","The surviving IHF takes more CPU and network load. It is now a single point of failure."]];
+    if (!hfUp().length) return [["✖ All IHFs are down","Forwarders have nowhere to send. The UFs block and pause file reading."],["What happens to the data?","While the files stay on disk, forwarders resume from where they stopped once an IHF returns."]];
+    return [[LABEL[k]+" is down","Universal Forwarders auto load balance across the remaining IHFs."],["Impact",hfUp().length+" of "+CFG.hf+" IHFs carry all the traffic, so each takes more CPU and network load."+(hfUp().length === 1 ? " It is now a single point of failure." : "")]];
   }
   if (k === "syslog") return [["Syslog server is down","Routers and switches keep sending UDP syslog, but nothing receives it."],["⚠ Data loss","UDP has no retry, so logs sent now are lost. Linux and Windows data is unaffected. Prevent it with 2 syslog servers behind a load balancer."]];
   if (k === "dep") return [["Deployer is down","The search head cluster keeps running normally."],["Impact","New apps and configuration bundles cannot be pushed to the members."]];
@@ -426,7 +530,7 @@ function setCaptainAfter(){
   const up = shUp();
   if (staticCap && down["sh"+captain]) { staticCap = false; captain = -1; }
   if (staticCap) return;
-  if (up.length < 2){ captain = -1; election = 0; }
+  if (up.length < majority()){ captain = -1; election = 0; }
   else if (captain < 0 || down["sh"+captain]){ captain = -1; election = election || clock + 4; }
 }
 function failC(k){
@@ -441,7 +545,7 @@ function failC(k){
   if (extra && !(k.startsWith("hf") && !hfUp().length) && !(k.startsWith("sh") && !shUp().length)) steps.splice(1, 0, extra[0]), steps.push(...extra.slice(1));
   if (k.startsWith("sh")) setCaptainAfter();
   if (k === "cm") jobs = [];
-  tell(steps, "fail", [k, ...FOCUS[k].filter(x => x !== k)]);
+  tell(steps, "fail", [k, ...focusFor(k).filter(x => x !== k)]);
 }
 function recoverC(k){
   if (!isDown(k)) return;
@@ -454,58 +558,61 @@ function recoverC(k){
   delete down[k];
   let extra = "";
   if (k.startsWith("sh")){
-    if (staticCap && shUp().length >= 2){ staticCap = false; extra = " Majority is back: revert from the static captain to a dynamic captain."; captain = -1; }
+    if (staticCap && shUp().length >= majority()){ staticCap = false; extra = " Majority is back: revert from the static captain to a dynamic captain."; captain = -1; }
     setCaptainAfter();
   }
   if (k === "cm"){ announced = false; busyUntil = clock + 3; extra = " It waits a quiet period for peers to re-register, then runs any pending fix-up."; }
   if (k === "lm"){ violation = false; extra = " Peers reconnect and the violation clears."; }
   if (k === "syslog") extra = " New logs arrive; whatever was sent by UDP during the outage is gone.";
-  say(LABEL[k]+" recovered", "Back online."+extra, "recover", FOCUS[k]);
+  say(LABEL[k]+" recovered", "Back online."+extra, "recover", focusFor(k));
 }
 const toggle = k => { if (replay) continueLive(); demo = null; isDown(k) ? recoverC(k) : failC(k); };
 function tierTick(){
   if (election && clock >= election){
     election = 0; captain = shUp()[0];
-    say("✔ New captain: SH-"+(captain+1), "Elected by majority vote. Scheduled searches run again.", "done", ["sh0","sh1","sh2"]);
+    say("✔ New captain: SH-"+(captain+1), "Elected by majority vote. Scheduled searches run again.", "done", ["sh"+captain, ...allSH()]);
   }
+  const over = gbDay() > QUOTA;
+  overQuota = over;
   if (!$("stepmode").checked && script.length && clock >= scriptAt) nextScript();
 }
 
 function impact(){
   const h = health(), sh = shUp().length, r = [];
   const add = (name,level,text) => r.push([name,level,text]);
+  const f = flow();
   if (!hfUp().length) add("Ingestion",2,"Stopped: no IHF");
   else if (!reachable().length) add("Ingestion",2,hfq >= 100 ? "Stopped: back pressure" : "Queues filling");
+  else if (f.I > f.cap + .01) add("Ingestion",hfq >= 100 ? 2 : 1,hfq >= 100 ? "Throttled: back pressure" : "Overloaded: queues filling");
   else if (down.syslog) add("Ingestion",1,"Network device logs loss");
-  else if (hfUp().length < 2 || reachable().length < 3) add("Ingestion",1,"Running, reduced capacity");
-  else add("Ingestion",0,"Normal");
+  else if (hfUp().length < CFG.hf || reachable().length < CFG.idx) add("Ingestion",1,"Running, reduced capacity");
+  else add("Ingestion",0,hfq > 0 ? "Catching up on the backlog" : "Normal");
   if (!sh) add("Search",2,"No search head");
   else if (!h.all) add("Search",2,down.cm ? "Partial results (no manager)" : "Partial results");
   else if (violation) add("Search",1,"Violation: may be blocked");
-  else add("Search",sh < 3 ? 1 : 0,sh < 3 ? "Reduced capacity" : "Full results");
+  else add("Search",sh < CFG.sh ? 1 : 0,sh < CFG.sh ? "Reduced capacity" : "Full results");
   add("Alerts / scheduled", captain >= 0 ? 0 : election ? 1 : 2, captain >= 0 ? "Captain SH-"+(captain+1)+(staticCap ? " (static)" : "") : election ? "Electing captain" : "Stopped");
   add("Bucket protection", down.cm ? 1 : h.sf && h.rf ? 0 : 1, down.cm ? "No fix-up possible" : h.sf && h.rf ? "SF, RF met" : "SF/RF not met");
   const cfg = [down.ds && "forwarders", down.dep && "search heads", down.cm && "indexers"].filter(Boolean);
   add("Config push", cfg.length ? 1 : 0, cfg.length ? "Blocked: "+cfg.join(", ") : "Normal");
   add("Monitoring", down.mc ? 1 : 0, down.mc ? "No visibility" : "Normal");
-  add("License", violation ? 2 : down.lm ? 1 : 0, violation ? "Violation" : down.lm ? "72h grace" : "Normal");
+  add("License", violation ? 2 : down.lm || overQuota ? 1 : 0, violation ? "Violation" : down.lm ? "72h grace" : overQuota ? "Over daily quota" : "Within quota");
   return r;
 }
 let impactHTML = "";
 function tierUI(){
   const html = impact().map(([n,l,t]) => '<tr><th>'+n+'</th><td class="l'+l+'">'+["✔","⚠","✖"][l]+" "+t+"</td></tr>").join("");
   if (html !== impactHTML) $("impact").innerHTML = impactHTML = html;
-  document.querySelectorAll("[data-k]").forEach(b => { const d = isDown(b.dataset.k); b.classList.toggle("dead",d); const t = (d ? "↻ " : "✖ ")+LABEL[b.dataset.k]; if (b.textContent !== t) b.textContent = t; });
-  $("static").hidden = !(captain < 0 && !election && shUp().length === 1);
+  document.querySelectorAll("#comps [data-k]").forEach(b => { const d = isDown(b.dataset.k); b.classList.toggle("dead",d); const t = (d ? "↻ " : "✖ ")+LABEL[b.dataset.k]; if (b.textContent !== t) b.textContent = t; });
+  $("static").hidden = !(captain < 0 && !election && shUp().length > 0 && shUp().length < majority());
 }
 
-const COMBOS = {cmidx:["cm","idx0"], hfidx:["hf0","idx0","idx1"], shm:["sh0","sh1"], allidx:["idx0","idx1","idx2"], mgmt:["lm","mc","ds","dep"], dr:["cm","idx1","sh0","lm"]};
 function runList(keys){
-  replay = null; if (curRun) curRun.closed = true; histDirty = true; paused = false; reset(); lastUI = "";
+  endScenario(); replay = null; if (curRun) curRun.closed = true; histDirty = true; paused = false; reset(); lastUI = "";
   demo = {at: clock+1, steps: keys.map(k => () => failC(k))};
 }
 function fullDemo(){
-  replay = null; if (curRun) curRun.closed = true; histDirty = true; paused = false; reset(); lastUI = "";
+  endScenario(); replay = null; if (curRun) curRun.closed = true; histDirty = true; paused = false; reset(); lastUI = "";
   const steps = [];
   ["idx0","cm","hf0","syslog","sh0","dep","lm","mc","ds"].forEach(k => steps.push(() => failC(k), () => recoverC(k)));
   demo = {at: clock+2, steps};
@@ -534,9 +641,9 @@ const exampleFor = title => (EXAMPLES.find(([r]) => r.test(title)) || [,""])[1];
 function indexerSteps(i){
   const n = NAMES[i], host = "idx0"+(i+1), k = "idx"+i;
   const list = [
-    ["Forwarders react", "The intermediate forwarders see the TCP connection to "+n+" fail and pick another indexer from their list.", null, [k,"hf0","hf1"],
+    ["Forwarders react", "The intermediate forwarders see the TCP connection to "+n+" fail and pick another indexer from their list.", null, [k,...allHF()],
       "Example: IHF-1 sent events 5001 to 5040 to "+host+":9997 and got no acknowledgement. With useACK=true it sends the same 40 events to another peer, so none are lost (a few may be duplicated)."],
-    ["What users see right now", "Buckets whose primary copy was on "+n+" are not being searched until the primaries are reassigned.", null, [k,"sh0","sh1","sh2"],
+    ["What users see right now", "Buckets whose primary copy was on "+n+" are not being searched until the primaries are reassigned.", null, [k,...allSH()],
       "Example: a search for index=web over the last 15 minutes returns fewer events than usual, with a warning that results may be incomplete."],
     ["Manager waits for the heartbeat", "A single missed heartbeat is not enough. The manager waits for the full timeout before acting, to avoid needless copying after a short network blip.", null, ["cm",k],
       "Example: heartbeats normally arrive every second. Last one from "+host+" at 10:15:00; with a 60s timeout the manager acts at 10:16:00."]
@@ -547,11 +654,11 @@ function indexerSteps(i){
 }
 const MORE_STEPS = {
   cm: [["How you notice", "Peers cannot heartbeat to the manager and the manager UI does not load.", null, ["cm","idx0","idx1","idx2"], "Example: peer splunkd.log repeats that it failed to send a heartbeat to https://cm01:8089. Peers keep retrying."],
-       ["After the fix", "Peers re-register, the manager waits for them all, then repairs whatever broke while it was away.", null, ["cm","idx1"], "Example: splunk start on cm01, then splunk show cluster-status to confirm all 3 peers are Up."]],
-  hf: [["How you notice", "Forwarders log connection errors to the failed IHF and the other IHF receives about twice the traffic.", null, ["hf0","hf1","linux","windows"], "Example: each IHF handled 2 MB/s. The survivor now handles 4 MB/s, so check its CPU and queues."]],
+       ["After the fix", "Peers re-register, the manager waits for them all, then repairs whatever broke while it was away.", null, ["cm","idx1"], "Example: splunk start on cm01, then splunk show cluster-status to confirm all peers are Up."]],
+  hf: [["How you notice", "Forwarders log connection errors to the failed IHF and the remaining IHFs receive more traffic.", null, ["hf0","hf1","linux","windows"], "Example: with 2 IHFs at 2 MB/s each, the survivor handles 4 MB/s, so check its CPU and queues."]],
   syslog: [["How you notice", "Searches for network device logs stop returning new events.", null, ["syslog","router","switch"], "Example: index=network shows its last event at 10:15 while Linux and Windows data keeps arriving."]],
   dep: [["Example situation", "A change waits until the deployer returns.", null, ["dep","sh0","sh1","sh2"], "Example: you edit a dashboard app on deployer01 and run apply shcluster-bundle. It cannot run, so members keep the old version."]],
-  ds: [["Example situation", "Forwarder changes wait until the server returns.", null, ["ds","linux","windows"], "Example: you add a new log path to the Linux app. The 20 Linux forwarders do not receive it until they can phone home again."]],
+  ds: [["Example situation", "Forwarder changes wait until the server returns.", null, ["ds","linux","windows"], "Example: you add a new log path to the Linux app. The Linux forwarders do not receive it until they can phone home again."]],
   mc: [["Example situation", "You must check health by hand.", null, ["mc","cm"], "Example: use splunk show cluster-status and search index=_internal for errors instead of opening dashboards."]],
   lm: [["What to do during the grace period", "Restore the License Manager, or the network to it, well before the 72 hours end.", null, ["lm","idx0","idx1","idx2"], "Example: the outage starts Monday 10:00, so the deadline is Thursday 10:00. Peers log that they cannot reach lm01:8089."]],
   sh: [["What a user experiences", "A user on the failed search head is moved to another one by the load balancer.", null, ["sh0","sh1","sh2"], "Example: a search running on the failed member is lost and the user runs it again. Saved dashboards are still there on the other members."]]
@@ -579,14 +686,14 @@ function runbook(k){
     admin("Check the manager host and splunkd.log", up), admin("Restart it, or promote a standby manager", up),
     auto("Peers re-register after a quiet period", () => up() && clock >= busyUntil), auto("Pending bucket fix-up runs", () => up() && announced && health().sf && health().rf),
     admin("Verify: <code>splunk show cluster-status</code>", () => up() && announced)];
-  if (k.startsWith("hf")) return [auto("Forwarders load balance to the other IHF", () => hfUp().length > 0), admin("Check the host and <code>splunk status</code>", up), admin("Start the IHF: <code>splunk start</code>", up),
-    auto("Traffic is balanced across both IHFs again", () => hfUp().length === 2), admin("Confirm no queue blocking in metrics.log", () => up() && hfq === 0)];
+  if (k.startsWith("hf")) return [auto("Forwarders load balance to the other IHFs", () => hfUp().length > 0), admin("Check the host and <code>splunk status</code>", up), admin("Start the IHF: <code>splunk start</code>", up),
+    auto("Traffic is balanced across all IHFs again", () => hfUp().length === CFG.hf), admin("Confirm no queue blocking in metrics.log", () => up() && hfq === 0)];
   if (k === "syslog") return [admin("Restart rsyslog and check port 514 is listening", up), auto("Universal Forwarder continues from the files on disk", up),
     admin("Record the gap: UDP logs sent during the outage are lost", up), admin("Long term: add a second syslog server and a load balancer", up)];
   if (k.startsWith("sh")) return [auto("Remaining members take over jobs; load balancer redirects users", () => shUp().length > 0),
-    auto("Captain is elected (needs 2 of 3 members)", () => captain >= 0),
+    auto("Captain is elected (needs "+majority()+" of "+CFG.sh+" members)", () => captain >= 0),
     admin("Check status: <code>splunk show shcluster-status</code>", up), admin("Start the member: <code>splunk start</code>", up),
-    ...(shUp().length < 2 || staticCap ? [admin("Disaster recovery only: assign a static captain", () => staticCap || shUp().length >= 2), admin("Revert to dynamic election once the majority is back", () => shUp().length >= 2 && !staticCap)] : []),
+    ...(shUp().length < majority() || staticCap ? [admin("Disaster recovery only: assign a static captain", () => staticCap || shUp().length >= majority()), admin("Revert to dynamic election once the majority is back", () => shUp().length >= majority() && !staticCap)] : []),
     auto("Member resynchronises configuration with the captain", () => up() && captain >= 0)];
   if (k === "dep") return [auto("Search head cluster keeps running", yes), admin("Restart or rebuild the deployer from its backed-up apps", up),
     admin("Push pending changes: <code>splunk apply shcluster-bundle -target &lt;member URI&gt;</code>", up)];
@@ -611,35 +718,66 @@ function activityUI(){
 
 /* ---------- CPU / memory (simulated) ---------- */
 function load(key){
-  const wob = n => Math.sin(clock*1.7+n*2.1)*3, live = reachable().length;
+  const wob = n => Math.sin(clock*1.7+n*2.1)*2, f = flow(), live = reachable().length;
   let cpu, mem;
   if (isDown(key)) return [0,0];
   if (key.startsWith("idx")){
-    const i = +key[3]; if (!peers[i].alive) return [0,0];
-    const work = jobs.filter(j => j.to === i || j.from === i).length;
-    const share = netCut ? 0 : 3/Math.max(1,live);
-    cpu = 8 + 24*share + Math.min(35, work*9) + wob(i); mem = 30 + 9*share + Math.min(20, work*4) + wob(i+4)/2;
-  } else if (key === "cm"){ cpu = 9 + Math.min(55, jobs.length*9) + (peers.some(p => p.alive !== p.known) ? 12 : 0) + wob(5); mem = 24 + jobs.length*2 + wob(6)/2; }
-  else if (key.startsWith("hf")){ cpu = (live ? 34 + hfq*.15 : 8) + wob(+key[2]+7); mem = 28 + hfq*.64 + wob(+key[2]+9)/2; }
-  else if (key === "syslog"){ cpu = (hfq >= 100 ? 5 : 22) + wob(11); mem = 31 + hfq*.3 + wob(12)/2; }
-  else if (key.startsWith("sh")){ const up = Math.max(1,shUp().length); cpu = 18*3/up + (captain === +key[2] ? 12 : 0) + wob(+key[2]+13); mem = 36 + 8*3/up + wob(+key[2]+15)/2; }
+    const i = +key[3], work = jobs.filter(j => j.to === i || j.from === i).length;
+    const util = netCut || !live ? 0 : f.accepted/live/IDXCAP;
+    cpu = 8 + 74*util + Math.min(30, work*8) + wob(i); mem = 28 + 30*util + Math.min(18, work*4) + wob(i+4)/2;
+  } else if (key === "cm"){ cpu = 9 + Math.min(55, jobs.length*7) + (peers.some(p => p.alive !== p.known) ? 12 : 0) + CFG.idx-3 + wob(5); mem = 24 + jobs.length + wob(6)/2; }
+  else if (key.startsWith("hf")){ const util = f.accepted/Math.max(1,hfUp().length)/HFCAP; cpu = 8 + 78*util + (f.I > f.cap ? 8 : 0) + wob(+key[2]+7); mem = 28 + hfq*.64 + wob(+key[2]+9)/2; }
+  else if (key === "syslog"){ const net = (CFG.router*RATE.router + CFG.switch*RATE.switch)*VOL; cpu = (hfq >= 100 && !f.cap ? 5 : 8 + 32*net) + wob(11); mem = 31 + hfq*.3 + wob(12)/2; }
+  else if (key.startsWith("sh")){ const share = 3/Math.max(1,shUp().length), data = Math.sqrt(f.I/4.4 || .1); cpu = 20*share*data + (captain === +key[2] ? 12 : 0) + wob(+key[2]+13); mem = 36 + 8*share*data + wob(+key[2]+15)/2; }
   else { cpu = 8 + wob(key.length+17); mem = 26 + wob(key.length+19)/2; }
   return [cpu,mem].map(v => Math.round(Math.max(1, Math.min(99, v))));
+}
+/* one line per component: what it is doing right now */
+function metric(key){
+  if (isDown(key)) return "not running";
+  const f = flow(), live = reachable().length;
+  if (key.startsWith("idx")){
+    if (netCut || !live) return "no data arriving";
+    const disk = f.accepted*86.4*(.15*RF + .35*SF)/live;
+    return mb(f.accepted/live)+" · disk +"+Math.round(disk)+" GB/day";
+  }
+  if (key.startsWith("hf")) return mb(f.accepted/Math.max(1,hfUp().length))+" · queue "+Math.round(hfq)+"%";
+  if (key === "syslog") return mb((CFG.router*RATE.router + CFG.switch*RATE.switch)*VOL)+" from "+(CFG.router+CFG.switch)+" devices";
+  if (key.startsWith("sh")) return captain === +key[2] ? "captain, schedules searches" : "runs searches";
+  if (key === "cm") return jobs.length ? jobs.length+" bucket fix-ups" : "generation "+gen;
+  if (key === "lm") return gbDay()+" of "+QUOTA+" GB/day";
+  if (key === "dep") return "serves "+CFG.sh+" search heads";
+  if (key === "ds") return (CFG.linux+CFG.windows+CFG.hf)+" clients";
+  return "watching "+(Object.keys(LABEL).length-1)+" instances";
+}
+function stateOf(key){
+  if (isDown(key)) return ["Down",2];
+  const [c] = load(key);
+  if (c > 85 || (key.startsWith("hf") && hfq >= 100)) return ["Overloaded",2];
+  if (c > 65 || (key.startsWith("hf") && hfq > 0) || (key === "lm" && overQuota)) return ["Busy",1];
+  return ["Normal",0];
 }
 const bar = (name,v) => '<span class="bar"><i style="width:'+v+'%;background:'+(v > 80 ? "#d23b4a" : v > 60 ? "#b98a00" : "#1f8f57")+'"></i><b> '+name+" "+v+'%</b></span>';
 const loadBars = key => { if (!$("showload").checked) return ""; const [c,m] = load(key); return bar("CPU",c)+bar("MEM",m); };
 let loadsAt = 0;
 function loadPanel(){
-  $("loads").hidden = !$("showload").checked;
-  if ($("loads").hidden || performance.now() - loadsAt < 400) return;
+  if (performance.now() - loadsAt < 400) return;
   loadsAt = performance.now();
-  $("loads").innerHTML = [["idx0","IDX-1"],["idx1","IDX-2"],["idx2","IDX-3"],["cm","CM"],["hf0","IHF-1"],["hf1","IHF-2"],["syslog","Syslog"],["sh0","SH-1"],["sh1","SH-2"],["sh2","SH-3"],["dep","Deployer"],["lm","LM"],["mc","MC"],["ds","DS"]]
-    .map(([k,n]) => { const [c,m] = load(k); return "<div><span>"+n+"</span>"+bar("CPU",c)+bar("MEM",m)+"</div>"; }).join("") + "<small>Simulated values</small>";
+  const f = flow(), use = (a,b) => b ? Math.round(100*a/b) : 0;
+  $("flowsum").innerHTML = [["Arriving",mb(f.I)],["Delivered",mb(f.accepted)],["Forwarder capacity used",use(f.accepted,f.H)+"%"],["Indexer capacity used",use(f.accepted,f.X)+"%"],["Queue",Math.round(hfq)+"%"],["Licence",gbDay()+" / "+QUOTA+" GB/day"]]
+    .map(([a,b]) => "<div><small>"+a+"</small><b>"+b+"</b></div>").join("");
+  $("loads").innerHTML = Object.keys(LABEL).map(k => { const [c,m] = load(k), [st,l] = stateOf(k);
+    return '<div class="hrow"><span><b>'+LABEL[k]+'</b> <i class="l'+l+'">'+st+"</i><br><small>"+metric(k)+"</small></span>"+bar("CPU",c)+bar("MEM",m)+"</div>"; }).join("") + "<small>Simulated values for learning. Real capacity depends on hardware and data.</small>";
 }
 
 /* ---------- 3D scene ---------- */
 const stage = $("stage");
 let three = null;
+function rebuild(){
+  if (!three) return;
+  three.dispose(); three = null;
+  try { three = build3D(); } catch (e) { console.error(e); }
+}
 function build3D(){
   const T = THREE;
   const renderer = new T.WebGLRenderer({antialias:true});
@@ -676,10 +814,17 @@ function build3D(){
   const leds = [];
   const led = (pos,parent) => { const o = box(.07,.07,.03, new T.MeshBasicMaterial({color:0x35d07f}), pos, parent); leds.push(o); return o; };
 
-  const IDX = [V(-11,0,6), V(-4.5,0,6), V(2,0,6)];
-  const CM = V(10,0,6);
-  const HF = [V(-6,0,-4), V(6,0,-4)];
+  const N = CFG.idx, M = CFG.sh, K = CFG.hf;
+  const gap = n => n <= 3 ? 6.5 : n <= 5 ? 5.6 : 4.7;
+  const row = (n,cx,step,z) => seq(n).map(i => V(cx+(i-(n-1)/2)*step, 0, z));
+  const IDX = row(N,-4.5,gap(N),6), SHP = row(M,-4.5,gap(M),17), HF = row(K,0,K <= 2 ? 12 : 8,-4);
+  const right = Math.max(IDX[N-1].x, SHP[M-1].x), mx = Math.max(right+16, HF[K-1].x+8);
+  const CM = V(right+8,0,6);
   const SRC = {syslog:V(0,0,-11)};
+  const lx = Math.min(-21, HF[0].x-12), wx = Math.max(14, HF[K-1].x+8);
+  const left = Math.min(lx, IDX[0].x, SHP[0].x)-2, edge = Math.max(mx, wx+5)+2;
+  const minZ = Math.min(-20, -13-2.1*(Math.ceil(Math.max(CFG.linux/5, CFG.windows/4, 1))-1), -18-2.4*(Math.ceil(Math.max(CFG.router/4, CFG.switch/5, 1))-1));
+  const scale = Math.max(1, (edge-left)/45, (19-minZ)/40);
 
   const serverFace = (name,accent) => tex(512,224,(g,w,h) => {
     g.fillStyle = "#1b212c"; g.fillRect(0,0,w,h);
@@ -759,7 +904,7 @@ function build3D(){
     }
   };
   // [kind, count, columns, first x, first z, gap x, gap z]
-  const GROUPS = [["linux",20,5,-21,-13,1.5,-2.1], ["windows",16,4,14,-13,1.6,-2.1], ["router",8,4,-9.5,-18,2,-2.4], ["switch",10,5,2,-18,2,-2.4]];
+  const GROUPS = [["linux",CFG.linux,5,lx,-13,1.5,-2.1], ["windows",CFG.windows,4,wx,-13,1.6,-2.1], ["router",CFG.router,4,-9.5,-18,2,-2.4], ["switch",CFG.switch,5,2,-18,2,-2.4]].filter(g => g[1] > 0);
   const groups = GROUPS.map(([kind,count,cols,x0,z0,dx,dz]) => {
     const spots = Array.from({length:count}, (_,n) => V(x0+(n%cols)*dx, 0, z0+Math.floor(n/cols)*dz));
     spots.forEach((p,n) => device(kind,n,p));
@@ -789,23 +934,23 @@ function build3D(){
   const sources = [];
   groups.forEach(gr => {
     gr.spots.forEach(p => sources.push(stream(straight(V(p.x,.12,p.z+.3), gr.hub), 0xffcf66, .018, .9)));
-    const home = gr.kind === "linux" ? 0 : gr.kind === "windows" ? 1 : -1;
-    if (home < 0) sources.push(stream(straight(gr.hub, at(SRC.syslog,.12)), 0xffcf66, .08, 1));
-    else [0,1].forEach(k => { const t = stream(straight(gr.hub, at(HF[k],.12)), 0xffcf66, .08, 1); t.to = k; t.home = home; sources.push(t); });
+    if (gr.kind === "router" || gr.kind === "switch") sources.push(stream(straight(gr.hub, at(SRC.syslog,.12)), 0xffcf66, .08, 1));
+    // universal forwarders auto load balance across every IHF
+    else HF.forEach((h,k) => { const t = stream(straight(gr.hub, at(h,.12)), 0xffcf66, K > 3 ? .045 : .07, 1); t.to = k; sources.push(t); });
   });
   HF.forEach((h,k) => { const t = stream(straight(at(SRC.syslog,.12), at(h,.12)), 0xffcf66, .07, 1); t.to = k; t.fromSyslog = true; sources.push(t); });
   sources.forEach(t => t.group = null);
   groups.forEach(gr => { gr.streams = sources.filter(t => t.m.geometry.parameters.path.v2.distanceTo(gr.hub) < .01); });
   // queue gauge beside each intermediate forwarder
   const gauges = HF.map((p,k) => {
-    const x = p.x+(k ? 1.75 : -1.75);
+    const x = p.x+(k >= K/2 ? 1.75 : -1.75);
     box(.34,2,.34, new T.MeshBasicMaterial({color:0x8793a8,transparent:true,opacity:.18,depthWrite:false}), V(x,1,p.z), scene);
     return box(.3,1,.3, new T.MeshBasicMaterial({color:0x35d07f}), V(x,0,p.z), scene);
   });
   const data = HF.map(h => IDX.map(p => stream(straight(at(h,.3),at(p,.3)), 0x4cc3ff, .06, 1.1)));
-  const beats = IDX.map((p,i) => stream(arc(V(p.x,1.2,p.z-.5), V(CM.x,1.2,CM.z-.5), 6.6-i*1.2), 0x6f8cff, .025, .5));
+  const beats = IDX.map((p,i) => stream(arc(V(p.x,1.2,p.z-.5), V(CM.x,1.2,CM.z-.5), 4.2+(N-1-i)*1.1), 0x6f8cff, .025, .5));
   HF.forEach(p => stream(arc(V(p.x,1.2,p.z), V(CM.x,1.2,CM.z), 3), 0xb08cff, .02, .3));
-  const PAIRS = [[0,1],[1,2],[0,2]];
+  const PAIRS = seq(N).flatMap(a => seq(N).filter(b => b > a).map(b => [a,b]));
   const repl = PAIRS.map(([a,b]) => [[a,b],[b,a]].map(([x,y]) =>
     stream(arc(V(IDX[x].x,.3,IDX[x].z+.8), V(IDX[y].x,.3,IDX[y].z+.8+(x>y?.5:0)), .3), 0xc58bff, .045, 1.3)));
 
@@ -838,7 +983,9 @@ function build3D(){
   const fires = IDX.map(p => makeFire(p,true));
 
   // search tier in front of the indexers, management nodes at the sides
-  const POS = {sh0:V(-11,0,17), sh1:V(-4.5,0,17), sh2:V(2,0,17), dep:V(10,0,17), lm:V(18,0,6), mc:V(18,0,17), ds:V(18,0,-4)};
+  const POS = {};
+  SHP.forEach((p,i) => POS["sh"+i] = p);
+  Object.assign(POS, {dep:V(right+8,0,17), lm:V(mx,0,6), mc:V(mx,0,17), ds:V(mx,0,-4)});
   const tierTags = {}, nodes = {};
   Object.entries(POS).forEach(([k,p]) => {
     const r = server(p, k, LABEL[k].toUpperCase(), k.startsWith("sh") ? "#35d07f" : k === "dep" ? "#ffc83d" : "#ff8a5c");
@@ -846,33 +993,34 @@ function build3D(){
   });
   const crown = new T.Mesh(new T.TorusGeometry(.5,.09,8,30), new T.MeshBasicMaterial({color:0xffc83d}));
   crown.rotation.x = Math.PI/2; scene.add(crown);
-  const searches = [0,1,2].map(a => IDX.map(p => stream(straight(at(POS["sh"+a],.25), at(p,.25)), 0x35d07f, .025, .9)));
-  const shRing = [[0,1],[1,2]].map(([a,b]) => stream(straight(V(POS["sh"+a].x,.9,17), V(POS["sh"+b].x,.9,17)), 0x35d07f, .05, .6));
-  const depLinks = [0,1,2].map(i => stream(arc(V(POS.dep.x,1.2,17), V(POS["sh"+i].x,1.2,17), 3.6), 0xffc83d, .02, .5));
-  const dsLinks = [HF[0],HF[1],V(-18,0,-13),V(16,0,-13)].map(t => stream(arc(V(POS.ds.x,1.2,POS.ds.z), V(t.x,.8,t.z), 4), 0xff8a5c, .018, .35));
-  const lmLinks = [CM, IDX[2], POS.dep].map(t => stream(arc(V(POS.lm.x,1.2,POS.lm.z), V(t.x,1.2,t.z), 3), 0xff8a5c, .018, .25));
+  const searches = SHP.map((_,a) => IDX.map(p => stream(straight(at(POS["sh"+a],.25), at(p,.25)), 0x35d07f, .025, .9)));
+  const shRing = seq(M-1).map(a => stream(straight(V(SHP[a].x,.9,17), V(SHP[a+1].x,.9,17)), 0x35d07f, .05, .6));
+  const depLinks = seq(M).map(i => stream(arc(V(POS.dep.x,1.2,17), V(POS["sh"+i].x,1.2,17), 3.6), 0xffc83d, .02, .5));
+  const dsLinks = [...HF, ...groups.filter(g => g.kind === "linux" || g.kind === "windows").map(g => V(g.hub.x,0,-13))].map(t => stream(arc(V(POS.ds.x,1.2,POS.ds.z), V(t.x,.8,t.z), 4), 0xff8a5c, .018, .35));
+  const lmLinks = [CM, IDX[N-1], POS.dep].map(t => stream(arc(V(POS.lm.x,1.2,POS.lm.z), V(t.x,1.2,t.z), 3), 0xff8a5c, .018, .25));
   const mcLinks = [CM, POS.dep, POS.lm].map(t => stream(arc(V(POS.mc.x,1.2,POS.mc.z), V(t.x,1.2,t.z), 2.6), 0x8aa0c8, .018, .25));
-  [["cm",CM],["hf0",HF[0]],["hf1",HF[1]],["syslog",SRC.syslog]].forEach(([k,p]) => nodes[k] = {p, r:{g:clickable.find(g => g.userData.key === k)}});
+  [["cm",CM],...HF.map((p,k) => ["hf"+k,p]),["syslog",SRC.syslog]].forEach(([k,p]) => nodes[k] = {p, r:{g:clickable.find(g => g.userData.key === k)}});
 
   Object.values(nodes).forEach(n => n.fire = makeFire(n.p,false));
   const colors = {P:0xffc83d, S:0x35d07f, N:0x6c7fa6};
-  const slot = (i,b) => V(IDX[i].x + ((b%3)-1)*.82, 1.75 + Math.floor(b/3)*.62, IDX[i].z);
+  const cols = NB > 9 ? 4 : 3, bx = cols === 4 ? .61 : .82;
+  const slot = (i,b) => V(IDX[i].x + ((b%cols)-(cols-1)/2)*bx, 1.75 + Math.floor(b/cols)*.62, IDX[i].z);
   const disk = (color,extra) => cyl(.29,.4, mat(color,extra), V(0,0,0), scene);
-  const cubes = IDX.map((_,i) => buckets.map((_,b) => {
-    const d = disk(0x35d07f,{transparent:true, metalness:.25}); d.position.copy(slot(i,b));
+  const cubes = IDX.map((_,i) => seq(16).map(b => {
+    const d = disk(0x35d07f,{transparent:true, metalness:.25}); d.position.copy(slot(i,b)); if (cols === 4) d.scale.set(.75,1,.75); d.visible = false;
     face(.36,.24, tex(96,64,(c) => { c.fillStyle = "#0b1220"; c.fillRect(0,0,96,64); c.fillStyle = "#fff"; c.font = "bold 40px system-ui,sans-serif"; c.textAlign = "center"; c.fillText("B"+(b+1),48,46); }), V(0,0,.295), d);
     return d;
   }));
   const flyers = [];
-  for (let n = 0; n < 12; n++){ const c = disk(0xc58bff,{emissive:0x3a1f66}); c.visible = false; flyers.push(c); }
+  for (let n = 0; n < 36; n++){ const c = disk(0xc58bff,{emissive:0x3a1f66}); c.visible = false; flyers.push(c); }
 
   // view = what is on screen; user = what the person chose by dragging or zooming
-  const HOME = {x:1, z:-1}, ZMIN = .08, ZMAX = 1.7;
+  const HOME = {x:(left+edge)/2+1.5, z:(minZ+19)/2}, ZMIN = .08, ZMAX = 1.7;
   const user = {yaw:0, pitch:.68, zoom:1, x:0, z:0};
   const view = {x:HOME.x, z:HOME.z, dist:0, yaw:0, pitch:.68};
   let manual = false, seen = 0, moved = 0, last = performance.now();
-  const spot = key => POS[key] || (key.startsWith("idx") ? IDX[+key[3]] : key === "cm" ? CM : key.startsWith("hf") ? HF[+key[2]] : key === "syslog" ? SRC.syslog : (groups.find(g => g.kind === key) || {}).hub);
-  const baseDist = () => Math.max(54, 70/(w/h || 1));
+  const spot = key => POS[key] || (key.startsWith("idx") ? IDX[+key.slice(3)] : key === "cm" ? CM : key.startsWith("hf") ? HF[+key.slice(2)] : key === "syslog" ? SRC.syslog : (groups.find(g => g.kind === key) || {}).hub);
+  const baseDist = () => Math.max(54, 70/(w/h || 1))*scale;
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
   const following = () => $("followcam").checked && camFocus && !manual;
   // when the person takes over, start from exactly what they are looking at
@@ -883,7 +1031,7 @@ function build3D(){
   const zoomBy = f => { takeOver(); user.zoom = clamp(user.zoom*f, ZMIN, ZMAX); };
   const panBy = (dx,dy) => {
     const k = 2*view.dist*.384/(h || 1), c = Math.cos(user.yaw), sn = Math.sin(user.yaw);
-    user.x = clamp(user.x - c*dx*k - sn*dy*k, -26, 26); user.z = clamp(user.z + sn*dx*k - c*dy*k, -26, 26);
+    user.x = clamp(user.x - c*dx*k - sn*dy*k, -40, 40); user.z = clamp(user.z + sn*dx*k - c*dy*k, -40, 40);
   };
   const canvas = renderer.domElement, ray = new T.Raycaster(), pointers = new Map();
   const two = () => { const [a,b] = [...pointers.values()]; return {d:Math.hypot(a.x-b.x,a.y-b.y), x:(a.x+b.x)/2, y:(a.y+b.y)/2}; };
@@ -943,6 +1091,7 @@ function build3D(){
   const put = (e,html) => { if (e.shown !== html) e.innerHTML = e.shown = html; };
   function draw(dt){
     fx += dt;
+    if (!stage.clientWidth || !stage.clientHeight) return;
     if (stage.clientWidth !== w || stage.clientHeight !== h){
       w = stage.clientWidth; h = stage.clientHeight; renderer.setSize(w,h); cam.aspect = w/h; cam.updateProjectionMatrix();
     }
@@ -962,7 +1111,7 @@ function build3D(){
       beats[i].m.material.color.setHex(tone(p.alive ? 0x6f8cff : 0xff5d6c));
       burn(fires[i], IDX[i], !p.alive);
       const status = p.alive ? (p.known ? "Up" : "Joining…") : (p.known ? "🔥 No heartbeat" : "🔥 Down");
-      put(idxTag[i], NAMES[i]+"<small>"+status+"</small>"+loadBars("idx"+i));
+      put(idxTag[i], NAMES[i]+"<small>"+status+(p.alive && N <= 5 ? " · "+metric("idx"+i).split(" · ")[0] : "")+"</small>"+loadBars("idx"+i));
       idxTag[i].classList.toggle("down", !p.alive);
       buckets.forEach((b,n) => {
         const c = cubes[i][n], v = b.c[i];
@@ -977,7 +1126,7 @@ function build3D(){
     // purple stream: faint for normal hot-bucket replication, bright while the manager copies buckets
     PAIRS.forEach(([a,b],n) => [[a,b],[b,a]].forEach(([x,y],d) => {
       const s = repl[n][d], fixing = busy.some(j => j.from === x && j.to === y);
-      s.m.visible = peers[x].alive && peers[y].alive && (fixing || d === 0);
+      s.m.visible = peers[x].alive && peers[y].alive && (fixing || (d === 0 && (b === a+1 || (a === 0 && b === N-1))));
       s.m.material.opacity = fixing ? 1 : .35;
     }));
     flyers.forEach((c,n) => {
@@ -986,17 +1135,16 @@ function build3D(){
       c.position.lerpVectors(slot(j.from,n0), slot(j.to,n0), t); c.position.y += Math.sin(Math.PI*t)*2;
       c.rotation.x = t*6;
     });
-    const blocked = hfq >= 100;
-    const stuck = blocked || !hfUp().length, netGroups = groups.filter(g => g.kind === "router" || g.kind === "switch");
+    const f = flow(), blocked = hfq >= 100;
+    const stuck = f.cap <= 0, throttled = !stuck && f.I > f.cap + .01, netGroups = groups.filter(g => g.kind === "router" || g.kind === "switch");
+    // more data moves faster; a throttled pipe turns orange, a stopped one red
+    const rate = clamp(Math.sqrt(f.accepted/Math.max(1,f.I/VOL)), .35, 2.6);
     sources.forEach(s => {
-      let show = true, bad = stuck;
-      if (s.to !== undefined){
-        show = !down["hf"+s.to] || !hfUp().length;
-        if (s.home !== undefined && s.to !== s.home) show = !!down["hf"+s.home] && !down["hf"+s.to];
-        if (s.fromSyslog && down.syslog) show = false;
-      }
-      s.m.visible = show; s.m.material.color.setHex(tone(bad ? 0xff5d6c : 0xffcf66)); s.speed = bad ? 0 : 1-hfq*.007;
+      let show = true;
+      if (s.to !== undefined){ show = !down["hf"+s.to] || !hfUp().length; if (s.fromSyslog && (down.syslog || !netGroups.length)) show = false; }
+      s.m.visible = show; s.m.material.color.setHex(tone(stuck ? 0xff5d6c : throttled ? 0xff8a3c : 0xffcf66)); s.speed = stuck ? 0 : rate*(throttled ? .5 : 1);
     });
+    data.forEach(d => d.forEach(t => { if (t.speed) t.speed = 1.1*rate; }));
     if (down.syslog) netGroups.forEach(g => g.streams.forEach(t => t.m.material.color.setHex(tone(0xff5d6c))));
     data.forEach((d,k) => d.forEach(t => { if (down["hf"+k]) t.m.visible = false; }));
     Object.entries(nodes).forEach(([k,n]) => {
@@ -1014,8 +1162,8 @@ function build3D(){
     beats.forEach(t => { if (down.cm) t.m.visible = false; });
     Object.entries(tierTags).forEach(([k,e]) => put(e, LABEL[k]+"<small>"+(down[k] ? "🔥 Down" : k.startsWith("sh") ? (captain === +k[2] ? "★ Captain" : "Member") : "Up")+"</small>"+loadBars(k)));
     gauges.forEach(g => { g.visible = hfq > 0; g.scale.y = Math.max(.01, hfq/50); g.position.y = hfq/100; g.material.color.setHex(hfq >= 100 ? 0xff3040 : hfq > 50 ? 0xffc83d : 0x35d07f); });
-    hfTag.forEach((e,k) => put(e, "IHF-"+(k+1)+"<small>"+(blocked ? "⛔ Queue FULL" : hfq > 0 ? "Queue "+Math.round(hfq)+"%" : "Intermediate Heavy Forwarder")+"</small>"+loadBars("hf"+k)));
-    put(syslogTag, "Syslog server"+loadBars("syslog"));
+    hfTag.forEach((e,k) => put(e, "IHF-"+(k+1)+"<small>"+(down["hf"+k] ? "🔥 Down" : blocked ? "⛔ Queue FULL" : hfq > 0 ? "Queue "+Math.round(hfq)+"%" : metric("hf"+k).split(" · ")[0])+"</small>"+loadBars("hf"+k)));
+    put(syslogTag, "Syslog server"+(down.syslog ? "<small>🔥 Down</small>" : "")+loadBars("syslog"));
     put(cmTag, "Cluster Manager<small>generation "+gen+(jobs.length ? " · fixing buckets" : "")+"</small>"+loadBars("cm"));
     if (down.cm) put(cmTag, "Cluster Manager<small>🔥 Down</small>"); cmTag.classList.toggle("down", !!down.cm); ring.visible = !down.cm;
     renderer.render(scene, cam);
@@ -1023,14 +1171,15 @@ function build3D(){
       const p = t.pos.clone().project(cam);
       t.e.style.left = (p.x+1)/2*w+"px"; t.e.style.top = (1-p.y)/2*h+"px";
       t.e.style.visibility = p.z > 1 ? "hidden" : "";
-      t.e.classList.toggle("far", cam.position.distanceTo(t.pos) > (w <= 800 ? 42 : 72));
+      t.e.classList.toggle("far", cam.position.distanceTo(t.pos) > (w <= 800 ? 42 : 72*Math.max(1,scale*.9)));
     });
   }
   draw.theme = () => {
     const light = isLight();
     scene.background.setHex(light ? 0xe9eef7 : 0x0b1220);
     if (grid) scene.remove(grid);
-    grid = new T.GridHelper(72, 72, light ? 0xaab6cf : 0x22304d, light ? 0xc9d2e4 : 0x16213a); scene.add(grid);
+    const gs = 2*Math.ceil(Math.max(36, Math.abs(left)+4, edge+4, -minZ+4));
+    grid = new T.GridHelper(gs, gs, light ? 0xaab6cf : 0x22304d, light ? 0xc9d2e4 : 0x16213a); scene.add(grid);
     streams.forEach(s => s.m.material.color.setHex(tone(s.base)));
     [...fires, ...Object.values(nodes).map(n => n.fire)].forEach(f => f.flames.forEach(q => { q.s.material.blending = light ? T.NormalBlending : T.AdditiveBlending; q.s.material.needsUpdate = true; }));
   };
@@ -1042,16 +1191,21 @@ function build3D(){
     if (hdW !== W){ hdW = W; hd.setSize(W,H,false); hdCam.aspect = W/H; hdCam.updateProjectionMatrix(); }
     // same viewpoint as on screen, re-fitted to the 16:9 frame
     const a = W/H, sa = w/h || 1;
-    const d = view.dist * (following() ? Math.max(1,1/a)/Math.max(1,1/sa) : Math.max(54,70/a)/baseDist());
+    const d = view.dist * (following() ? Math.max(1,1/a)/Math.max(1,1/sa) : Math.max(54,70/a)*scale/baseDist());
     hdCam.position.set(view.x+Math.sin(view.yaw)*Math.cos(view.pitch)*d, Math.sin(view.pitch)*d+1, view.z+Math.cos(view.yaw)*Math.cos(view.pitch)*d);
     hdCam.lookAt(view.x, 1, view.z);
     hd.render(scene, hdCam);
     return {canvas:hd.domElement, tags:tags.map(t => {
-      const p = t.pos.clone().project(hdCam), small = t.e.querySelector("small"), far = hdCam.position.distanceTo(t.pos) > 72;
+      const p = t.pos.clone().project(hdCam), small = t.e.querySelector("small"), far = hdCam.position.distanceTo(t.pos) > 72*Math.max(1,scale*.9);
       const first = t.e.childNodes[0];
       return {x:(p.x+1)/2, y:(1-p.y)/2, behind:p.z > 1, far, down:t.e.classList.contains("down"), name:first ? first.textContent : "",
         sub:!far && small ? small.textContent : "", bars:far ? [] : [...t.e.querySelectorAll(".bar")].map(b => b.textContent)};
     })};
+  };
+  draw.dispose = () => {
+    scene.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); const m = o.material; if (m && m.dispose){ if (m.map && m.map.dispose) m.map.dispose(); m.dispose(); } });
+    [renderer, hd].forEach(r => { if (r){ r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); } });
+    canvas.remove(); tags.forEach(t => t.e.remove());
   };
   return draw;
 }
@@ -1120,7 +1274,7 @@ function details(key){
   }
   if (key === "cm") return card("Cluster Manager", [
       ["Hostname","cm01.lab.local"], ["IP","10.10.20.10"], ["OS","Linux (RHEL 9)"], ["Port","8089 mgmt"],
-      ["Peers up",peers.filter(p => p.known).length+" / 3"], ["Generation ID",gen], ["Heartbeat timeout","60s (default)"]],
+      ["Peers up",peers.filter(p => p.known).length+" / "+CFG.idx], ["Generation ID",gen], ["Heartbeat timeout","60s (default)"]],
       "# server.conf\n[clustering]\nmode = manager\nreplication_factor = "+RF+"\nsearch_factor = "+SF+"\n\n[indexer_discovery]\npass4SymmKey = &lt;key&gt;");
   if (key.startsWith("hf")){
     const k = +key[2];
@@ -1130,22 +1284,22 @@ function details(key){
       "# outputs.conf\n[indexer_discovery:cm1]\nmanager_uri = https://cm01.lab.local:8089\npass4SymmKey = &lt;key&gt;\n\n[tcpout:idx_cluster]\nindexerDiscovery = cm1\nuseACK = true\n\n[tcpout]\ndefaultGroup = idx_cluster");
   }
   const [kind,num] = key.split(":"), n = +num || 0, id = String(n+1).padStart(2,"0");
-  const uf = "# outputs.conf\n[tcpout:ihf]\nserver = ihf01.lab.local:9997, ihf02.lab.local:9997\n\n[tcpout]\ndefaultGroup = ihf";
+  const uf = "# outputs.conf\n[tcpout:ihf]\nserver = "+seq(CFG.hf).map(i => "ihf0"+(i+1)+".lab.local:9997").join(", ")+"\n\n[tcpout]\ndefaultGroup = ihf";
   const net = "! send syslog to the server\nlogging host 10.10.10.30\nlogging trap informational";
   return {
-    linux: () => card("Linux server", [["Hostname","lnx"+id+".lab.local"],["IP","10.10.11."+(n+11)],["Agent","Universal Forwarder"],["Logs","/var/log/secure, messages"],["Sends to","IHF-1"]], "# inputs.conf\n[monitor:///var/log]\n\n"+uf.replace(", ihf02.lab.local:9997","")),
-    windows: () => card("Windows server", [["Hostname","win"+id+".lab.local"],["IP","10.10.12."+(n+11)],["Agent","Universal Forwarder"],["Logs","Security, System, Application"],["Sends to","IHF-2"]], "# inputs.conf\n[WinEventLog://Security]\ndisabled = 0\n\n"+uf.replace("ihf01.lab.local:9997, ","")),
-    syslog: () => card("Syslog server", [["Hostname","syslog01.lab.local"],["IP","10.10.10.30"],["Service","rsyslog, UDP/TCP 514"],["Agent","Universal Forwarder"],["Sends to","IHF-1, IHF-2"]], "# inputs.conf\n[monitor:///var/log/remote]\nsourcetype = syslog\n\n"+uf),
+    linux: () => card("Linux server", [["Hostname","lnx"+id+".lab.local"],["IP","10.10.11."+(n+11)],["Agent","Universal Forwarder"],["Logs","/var/log/secure, messages"],["Sends to","all IHFs (auto load balance)"]], "# inputs.conf\n[monitor:///var/log]\n\n"+uf),
+    windows: () => card("Windows server", [["Hostname","win"+id+".lab.local"],["IP","10.10.12."+(n+11)],["Agent","Universal Forwarder"],["Logs","Security, System, Application"],["Sends to","all IHFs (auto load balance)"]], "# inputs.conf\n[WinEventLog://Security]\ndisabled = 0\n\n"+uf),
+    syslog: () => card("Syslog server", [["Hostname","syslog01.lab.local"],["IP","10.10.10.30"],["Service","rsyslog, UDP/TCP 514"],["Agent","Universal Forwarder"],["Sends to","all IHFs"]], "# inputs.conf\n[monitor:///var/log/remote]\nsourcetype = syslog\n\n"+uf),
     router: () => card("Router", [["Hostname","rtr"+id],["IP","10.10.13."+(n+1)],["Protocol","Syslog UDP 514"],["Sends to","Syslog server"]], net),
     switch: () => card("Switch", [["Hostname","sw"+id],["IP","10.10.14."+(n+1)],["Ports","24"],["Protocol","Syslog UDP 514"],["Sends to","Syslog server"]], net)
   }[kind]();
 }
 const MORE = {
   sh:n => [["Hostname","sh0"+(n+1)+".lab.local"],["IP","10.10.30.1"+(n+1)],["Ports","8000 web, 8089 mgmt, 8191 KV store"],["Role",captain === n ? "Captain" : "Member"]],
-  dep:() => [["Hostname","deployer01.lab.local"],["IP","10.10.30.20"],["Job","SHC ku apps push"]],
-  lm:() => [["Hostname","lm01.lab.local"],["IP","10.10.40.10"],["Job","License usage, ellaa Splunk instances kum"]],
+  dep:() => [["Hostname","deployer01.lab.local"],["IP","10.10.30.20"],["Job","Pushes apps to the search head cluster"]],
+  lm:() => [["Hostname","lm01.lab.local"],["IP","10.10.40.10"],["Job","Tracks licence usage for all instances"]],
   mc:() => [["Hostname","mc01.lab.local"],["IP","10.10.40.11"],["Job","Health, performance dashboards"]],
-  ds:() => [["Hostname","ds01.lab.local"],["IP","10.10.40.12"],["Job","UF / IHF apps distribute"]]
+  ds:() => [["Hostname","ds01.lab.local"],["IP","10.10.40.12"],["Job","Distributes apps to forwarders"]]
 };
 const CONF = {sh:"# server.conf\n[shclustering]\nconf_deploy_fetch_url = https://deployer01:8089\nreplication_factor = 3", dep:"# push command\nsplunk apply shcluster-bundle -target https://sh01:8089",
   lm:"# server.conf (peers)\n[license]\nmanager_uri = https://lm01:8089", mc:"# Settings > Monitoring Console\n# distributed mode", ds:"# serverclass.conf\n[serverClass:linux]\nwhitelist.0 = lnx*"};
@@ -1283,18 +1437,19 @@ $("save").onclick = async () => {
 };
 $("static").onclick = () => { if (replay) continueLive(); captain = shUp()[0]; staticCap = true; say("Static captain: SH-"+(captain+1), "Manual disaster recovery. There are no elections; if this captain fails, the cluster stops. Revert to dynamic once the majority returns.", "recover", ["sh"+captain]); };
 $("healall").onclick = () => { if (replay) continueLive(); demo = null; script = []; Object.keys(LABEL).filter(isDown).forEach(recoverC); };
-$("combo").onchange = e => { if (COMBOS[e.target.value]) runList(COMBOS[e.target.value]); e.target.value = ""; };
 $("runcustom").onclick = () => { const keys = [...document.querySelectorAll("#custom input:checked")].map(i => i.value); if (keys.length) runList(keys); };
 
 /* ---------- scenario history and replay ---------- */
 let runs = [], curRun = null, pending = [], replay = null, confirmClear = 0, histDirty = true, shownRun = 0;
-const STORE = "splunk-sim-history-v1";
+const STORE = "splunk-sim-history-v2";
 try { runs = JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) {}
 const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(runs.slice(0,20))); } catch (e) {} };
-const snapshot = () => JSON.stringify({RF, peers, buckets, clock, busyUntil, gen, needRebalance, announced, hfq, netCut, qStage, down, captain, election, staticCap, violation, script, incidents,
+const snapshot = () => JSON.stringify({extra, CFG, VOL, RF, peers, buckets, clock, busyUntil, gen, needRebalance, announced, hfq, netCut, qStage, down, captain, election, staticCap, violation, script, incidents,
   jobs: jobs.map(j => ({type:j.type, b:j.b.id, from:j.from, to:j.to, as:j.as, end:j.end}))});
 function restore(json){
   const o = JSON.parse(json);
+  if (JSON.stringify(o.CFG) !== JSON.stringify(CFG)){ CFG = {...o.CFG}; topology(); rebuild(); buildPanels(); openKey = null; $("info").hidden = true; }
+  extra = o.extra; VOL = o.VOL; volumeUI();
   ({RF, peers, buckets, clock, busyUntil, gen, needRebalance, announced, hfq, netCut, qStage, down, captain, election, staticCap, violation, script, incidents} = o);
   jobs = o.jobs.map(j => ({...j, from: j.from === null ? undefined : j.from, b: buckets.find(b => b.id === j.b)}));
   $("rf").value = RF; lastUI = ""; activityHTML = ""; goNext = false; scriptAt = clock + 5;
@@ -1320,7 +1475,7 @@ function capture(){
 function changes(prev, cur){
   if (!prev) return [];
   const a = JSON.parse(prev), b = JSON.parse(cur), out = [], word = {P:"Primary", S:"Searchable", N:"Non-searchable"};
-  b.buckets.forEach((bk,n) => bk.c.forEach((v,i) => { const was = a.buckets[n].c[i]; if (v !== was) out.push("B"+bk.id+" on "+NAMES[i]+": "+(word[was] || "no copy")+" → "+(word[v] || "removed")); }));
+  b.buckets.forEach((bk,n) => bk.c.forEach((v,i) => { const was = a.buckets[n] && a.buckets[n].c[i]; if ((v || null) !== (was || null)) out.push("B"+bk.id+" on "+NAMES[i]+": "+(word[was] || "no copy")+" → "+(word[v] || "removed")); }));
   b.jobs.forEach(j => { if (!a.jobs.some(x => x.b === j.b && x.to === j.to && x.end === j.end)) out.push(j.type === "copy" ? "Copying B"+j.b+": "+NAMES[j.from]+" → "+NAMES[j.to] : "Building index files for B"+j.b+" on "+NAMES[j.to]); });
   if (a.gen !== b.gen) out.push("Generation ID: "+a.gen+" → "+b.gen);
   if (a.captain !== b.captain) out.push("Captain: "+(a.captain < 0 ? "none" : "SH-"+(a.captain+1))+" → "+(b.captain < 0 ? "none" : "SH-"+(b.captain+1)));
@@ -1335,6 +1490,7 @@ function showStep(run, i){
 }
 function view(id, i){
   const run = runs.find(r => r.id === id); if (!run) return;
+  endScenario();
   if (!replay) replay = {live:snapshot(), playing:false};
   demo = null; pending = []; showStep(run, i);
 }
@@ -1465,6 +1621,171 @@ async function saveRun(id){
 }
 $("coShot").onclick = $("shot").onclick = saveStep;
 
+/* ---------- data volume and environment builder ---------- */
+function volumeUI(){
+  $("vol").value = VOL;
+  $("voltxt").textContent = "×"+VOL+" · "+mb(incoming())+" · "+Math.round(incoming()*86.4)+" GB/day";
+}
+function setVolume(v){
+  if (replay) continueLive();
+  VOL = v; volumeUI();
+  const I = incoming(), H = hfUp().length*HFCAP, X = reachable().length*IDXCAP, pc = (a,b) => b ? Math.round(100*a/b) : 0;
+  const verdict = I > Math.min(H,X) ? (X <= H ? "That is more than the indexers can write, so the forwarder queues will start to fill." : "That is more than the forwarders can process, so data will back up at the sources.") : "Every tier still has spare capacity.";
+  const day = Math.round(I*86.4), quota = day > QUOTA ? " ⚠ That is "+day+" GB/day, over the licence quota of "+QUOTA+" GB/day, so the License Manager records warnings." : "";
+  say("Incoming data: "+mb(I), verdict+" Forwarder tier at "+pc(I,H)+"% of its capacity, indexer tier at "+pc(I,X)+"%."+quota, I > Math.min(H,X) || quota ? "block" : "step", null,
+    "Example: "+mb(I)+" is about "+Math.round(I*86.4)+" GB per day. Watch CPU and queues in Component health.");
+}
+$("vol").oninput = e => { VOL = +e.target.value; volumeUI(); };
+$("vol").onchange = e => setVolume(+e.target.value);
+$("quota").onchange = e => { QUOTA = +e.target.value; setVolume(VOL); };
+
+const PARTS = [["idx","Indexers"],["sh","Search heads"],["hf","Intermediate forwarders"],["linux","Linux servers"],["windows","Windows servers"],["router","Routers"],["switch","Switches"]];
+function buildPanels(){
+  $("builder").innerHTML = PARTS.map(([k,n]) => '<div class="step"><span>'+n+'</span><button data-part="'+k+'" data-d="-1" aria-label="Fewer '+n+'"'+(CFG[k] <= LIMITS[k][0] ? " disabled" : "")+'>−</button><output>'+CFG[k]+'</output><button data-part="'+k+'" data-d="1" aria-label="More '+n+'"'+(CFG[k] >= LIMITS[k][1] ? " disabled" : "")+">+</button></div>").join("");
+  $("comps").innerHTML = Object.keys(LABEL).map(k => '<button data-k="'+k+'">✖ '+LABEL[k]+"</button>").join("");
+  $("checks").innerHTML = Object.keys(LABEL).map(k => '<label><input type="checkbox" value="'+k+'">'+LABEL[k]+"</label>").join("");
+}
+function applyEnvironment(next){
+  if (next.linux+next.windows+next.router+next.switch === 0) return;
+  exitReplay(); endScenario(); demo = null; if (curRun) curRun.closed = true; histDirty = true; paused = false;
+  CFG = next; extra = 0; topology();
+  try { localStorage.setItem("softmania-env", JSON.stringify(CFG)); } catch (e) {}
+  $("infoClose").onclick(); reset(); lastUI = ""; rebuild(); buildPanels(); volumeUI();
+}
+$("builder").onclick = e => {
+  const b = e.target.closest("button[data-part]"); if (!b) return;
+  const k = b.dataset.part, [lo,hi,step] = LIMITS[k];
+  applyEnvironment({...CFG, [k]:Math.max(lo, Math.min(hi, CFG[k]+step*+b.dataset.d))});
+};
+$("defaults").onclick = () => applyEnvironment({...DEF});
+/* scale out while the simulation keeps running */
+function growIndexer(){
+  if (CFG.idx >= LIMITS.idx[1]) return;
+  CFG.idx++; extra++; topology(); peers.push({alive:true, known:true, since:clock}); buckets.forEach(b => b.c.push(null));
+  gen++; lastUI = ""; rebuild(); buildPanels();
+  const n = NAMES[CFG.idx-1];
+  say("Indexer added: "+n, "The new peer registers with the cluster manager and forwarders learn about it through indexer discovery. It takes new data at once. Older buckets stay where they are until an admin runs a data rebalance.", "recover", ["idx"+(CFG.idx-1),"cm"],
+    "Example: install Splunk on idx0"+CFG.idx+", run splunk edit cluster-config -mode peer -manager_uri https://cm01:8089, restart, then check Component health.");
+}
+
+/* ---------- scenario library ---------- */
+const act = (label, run, when) => ({label, run, when});
+const kill = k => failC(k), heal = (...ks) => ks.forEach(recoverC);
+const tidy = () => act("Remove the excess bucket copies", () => $("excess").onclick(), () => excessList().length > 0);
+const allIdx = () => seq(CFG.idx).map(i => "idx"+i);
+const lost = () => seq(CFG.sh - majority() + 1).map(i => "sh"+i);
+const surgeTo = mbps => Math.max(.25, Math.min(8, Math.ceil(mbps/(incoming()/VOL)*4)/4));
+const SCENARIOS = [
+ {id:"idx1", group:"Indexer cluster", level:"Beginner", title:"One indexer crashes and returns", about:"IDX-1 stops without warning. Follow how the manager detects it and repairs the cluster.",
+  learn:["Heartbeats and how a peer is marked Down","Primary reassignment, search factor and replication factor","What changes when the peer comes back"],
+  actions:[act("Crash IDX-1", () => kill("idx0")), act("Bring IDX-1 back", () => heal("idx0")), tidy()]},
+ {id:"idx2", group:"Indexer cluster", level:"Intermediate", title:"A second indexer fails", about:"Two indexers are lost one after the other. See when the cluster can no longer meet its factors.",
+  learn:["Searchable is not the same as complete","Why RF needs at least that many peers"],
+  actions:[act("Crash IDX-1", () => kill("idx0")), act("Crash IDX-2 as well", () => kill("idx1")), act("Bring both back", () => heal("idx0","idx1")), tidy()]},
+ {id:"all", group:"Indexer cluster", level:"Intermediate", title:"Every indexer is down (back pressure)", about:"No indexer can be reached. Data has nowhere to go.",
+  learn:["How forwarder queues fill","What back pressure does to the forwarders and sources","Which data can be lost"],
+  actions:[act("Crash every indexer", () => { allIdx().forEach(kill); script = [["Data has nowhere to go", "The forwarders try each indexer in turn and every connection fails. They start holding data in their queues. Watch the queue gauges fill.", null, allHF()]]; scriptAt = clock+5;
+    say("✖ Every indexer has crashed", "All "+CFG.idx+" peers are gone. Searches cannot return indexed data.", "silent", allIdx()); }), act("Bring the indexers back", () => heal(...allIdx())), tidy()]},
+ {id:"cm", group:"Indexer cluster", level:"Intermediate", title:"Cluster manager outage", about:"The manager goes down, and while it is away an indexer fails too.",
+  learn:["What keeps working without a manager","Why a second failure is then dangerous","How fix-up resumes"],
+  actions:[act("Stop the cluster manager", () => kill("cm")), act("Now crash IDX-2", () => kill("idx1")), act("Restart the manager", () => heal("cm")), act("Bring IDX-2 back", () => heal("idx1")), tidy()]},
+ {id:"hf", group:"Forwarding tier", level:"Beginner", title:"An intermediate forwarder fails", about:"IHF-1 goes down. The universal forwarders must find another path.",
+  learn:["Auto load balancing","Single points of failure"], actions:[act("Stop IHF-1", () => kill("hf0")), act("Start IHF-1 again", () => heal("hf0"))]},
+ {id:"net", group:"Forwarding tier", level:"Intermediate", title:"Network cut between forwarders and indexers", about:"Every server is healthy, but the path between two tiers is broken.",
+  learn:["Telling a network problem from a server problem","Queue growth and recovery"], actions:[act("Cut the network", () => $("cut").onclick()), act("Repair the network", () => $("cut").onclick())]},
+ {id:"syslog", group:"Forwarding tier", level:"Beginner", title:"Syslog server failure", about:"Routers and switches keep talking, but nobody is listening.",
+  learn:["Why UDP syslog can be lost","How to design around it"], actions:[act("Stop the syslog server", () => kill("syslog")), act("Start it again", () => heal("syslog"))]},
+ {id:"captain", group:"Search tier", level:"Beginner", title:"Search head captain crashes", about:"The captain is lost and the remaining members elect a new one.",
+  learn:["Captain election and majority","What users notice"], actions:[act("Crash the captain (SH-1)", () => kill("sh0")), act("Bring SH-1 back", () => heal("sh0"))]},
+ {id:"quorum", group:"Search tier", level:"Advanced", title:"Search head cluster loses its majority", about:"So many members fail that no captain can be elected.",
+  learn:["The majority rule","Which searches stop","Static captain as a disaster recovery step"], actions:[act("Crash most search heads", () => lost().forEach(kill)), act("Bring the members back", () => heal(...lost()))]},
+ {id:"dep", group:"Management", level:"Beginner", title:"Deployer is down", about:"Find out what the deployer is really needed for.",
+  learn:["Deployer versus captain"], actions:[act("Stop the deployer", () => kill("dep")), act("Restore it", () => heal("dep"))]},
+ {id:"lm", group:"Management", level:"Beginner", title:"License Manager is unreachable", about:"Nothing breaks at first. Then the grace period runs out.",
+  learn:["The grace period","What a violation affects"], actions:[act("Stop the License Manager", () => kill("lm")), act("Restore it", () => heal("lm"))]},
+ {id:"mc", group:"Management", level:"Beginner", title:"Monitoring Console is down", about:"The environment runs, but you are flying blind.",
+  learn:["Checking health without dashboards"], actions:[act("Stop the Monitoring Console", () => kill("mc")), act("Restore it", () => heal("mc"))]},
+ {id:"ds", group:"Management", level:"Beginner", title:"Deployment Server is down", about:"Forwarders lose their source of configuration.",
+  learn:["What forwarders do without a deployment server"], actions:[act("Stop the Deployment Server", () => kill("ds")), act("Restore it", () => heal("ds"))]},
+ {id:"surge", group:"Data volume and capacity", level:"Intermediate", title:"Sudden data surge", about:"Something starts logging far more than usual. Watch each tier react.",
+  learn:["Finding the bottleneck tier","CPU, queues and back pressure under load","Licence usage"],
+  actions:[act("Raise the data volume sharply", () => setVolume(surgeTo(flow().cap*1.6))), act("Return to normal volume", () => setVolume(1))]},
+ {id:"scale", group:"Data volume and capacity", level:"Advanced", title:"Scale out: add an indexer", about:"Data has grown beyond what the indexers can write. Add capacity while the cluster runs.",
+  learn:["Recognising an overloaded indexer tier","What a new peer does, and does not, do"],
+  actions:[act("Data grows beyond indexer capacity", () => setVolume(surgeTo(flow().cap+1.2))), act("Add an indexer", growIndexer), act("Return to normal volume", () => setVolume(1))]},
+ {id:"licence", group:"Data volume and capacity", level:"Intermediate", title:"Licence quota exceeded", about:"The servers cope with the data, but the licence does not.",
+  learn:["Daily volume and quota","The difference between capacity and licensing"],
+  actions:[act("Increase the data above the quota", () => setVolume(surgeTo(QUOTA*1.2/86.4))), act("Reduce the data again", () => setVolume(1))]},
+ {id:"dr", group:"Combined failures", level:"Advanced", title:"Bad day: four failures at once", about:"Cluster manager, an indexer, a search head and the License Manager fail together.",
+  learn:["Which to fix first and why","How failures affect each other"],
+  actions:[act("Trigger all four failures", () => { ["cm","idx1","sh0","lm"].forEach(kill);
+    script = [["Impact right now","Ingestion continues on the other indexers. Buckets whose primary was on IDX-2 are missing from searches because no manager can reassign them.",null,["idx1","cm"]],
+      ["What to fix first","The cluster manager: without it the indexer failure cannot be repaired. Then the indexer, then the search head. The License Manager has a 72-hour grace period, so it can wait.",null,["cm"]]]; scriptAt = clock+5;
+    say("✖ Four failures at once", "The cluster manager, IDX-2, SH-1 and the License Manager are all down.", "silent", ["cm","idx1"]); }), act("First: restart the cluster manager", () => heal("cm")), act("Second: bring IDX-2 back", () => heal("idx1")), act("Third: bring SH-1 back", () => heal("sh0")), act("Last: restore the License Manager", () => heal("lm")), tidy()]}
+];
+$("scenlist").innerHTML = [...new Set(SCENARIOS.map(x => x.group))].map(g => "<h2>"+g+"</h2>"+SCENARIOS.filter(x => x.group === g).map(x =>
+  '<details class="sc" data-sc="'+x.id+'"><summary>'+x.title+"<em>"+x.level+'</em></summary><div class="body"><p>'+x.about+"</p><h4>What you will learn</h4><ul>"+x.learn.map(l => "<li>"+l+"</li>").join("")+
+  "</ul><h4>What happens in this scenario</h4><ol>"+x.actions.filter(a => !a.when).map(a => "<li>"+a.label+"</li>").join("")+
+  '</ol><div class="row"><button class="primary" data-play="auto">▶ Play</button><button data-play="step">Step by step</button></div></div></details>').join("")).join("");
+$("scenlist").onclick = e => { const b = e.target.closest("button[data-play]"); if (b) startScenario(b.closest("details").dataset.sc, b.dataset.play === "auto"); };
+
+/* ---------- guided player ---------- */
+let guided = null;
+function endScenario(){ guided = null; }
+function startScenario(id, auto){
+  const sc = SCENARIOS.find(x => x.id === id); if (!sc) return;
+  exitReplay(); endScenario(); demo = null; if (curRun) curRun.closed = true; histDirty = true; paused = false;
+  VOL = 1; volumeUI(); reset(); lastUI = ""; $("stepmode").checked = true; show("sim");
+  guided = {sc, i:0, auto, hold:0, said:-1, since:performance.now()};
+  say("▶ "+sc.title, sc.about+" The environment is healthy right now. Press Next to begin.", "click", null, "Watch for:<ul>"+sc.learn.map(l => "<li>"+l+"</li>").join("")+"</ul>");
+  window.scrollTo(0,0);
+}
+/* what the Next button does while a scenario is playing */
+function guide(){
+  const b = $("coNext"), playing = guided && !replay;
+  $("coAuto").hidden = $("coExit").hidden = !playing; $("coClose").hidden = !!playing;
+  const head = playing ? "Scenario: "+guided.sc.title+" · "+(guided.i ? "part "+guided.i+" of "+guided.sc.actions.filter(a => !a.when || a === guided.sc.actions[guided.i-1]).length : "introduction") : replay ? "History replay" : "";
+  if ($("coScen").textContent !== head) $("coScen").textContent = head;
+  if (!playing) return;
+  $("coAuto").textContent = guided.auto ? "⏸ Auto-play on" : "▶ Auto-play";
+  const synced = peers.every(p => p.alive === p.known), idle = !script.length && clock >= Math.max(busyUntil, guided.hold) && !jobs.length;
+  const managerDone = down.cm || (announced && synced), waiting = election || (hfq > 0 && hfq < 100);
+  b.dataset.act = "";
+  if (!script.length && (!idle || (managerDone && waiting))){ b.hidden = false; b.disabled = true; b.textContent = "⏳ watch…"; }
+  else if (!script.length && managerDone){
+    const next = guided.sc.actions.find((a,n) => n >= guided.i && (!a.when || a.when()));
+    b.hidden = false; b.disabled = false; b.dataset.over = ""; b.dataset.act = next ? "scen" : "finish";
+    b.textContent = next ? "Next: "+next.label+" ▶" : "✔ Finish scenario";
+  }
+  $("callout").hidden = false;
+  if (guided.said !== said){ guided.said = said; guided.since = performance.now(); }
+  if (b.disabled || paused) guided.since = performance.now();
+  else if (guided.auto && b.dataset.act !== "finish" && performance.now()-guided.since > 7500/+$("speed").value){ guided.since = performance.now(); b.click(); }
+}
+function scenarioNext(kind){
+  if (kind === "finish"){ endScenario(); show("scen"); return; }
+  const list = guided.sc.actions;
+  while (guided.i < list.length){ const a = list[guided.i++]; if (!a.when || a.when()){ guided.hold = clock + 4; a.run(); break; } }
+}
+$("coAuto").onclick = () => { if (guided){ guided.auto = !guided.auto; guided.since = performance.now(); } };
+$("coExit").onclick = () => { endScenario(); $("reset").onclick(); show("scen"); };
+
+/* ---------- pages ---------- */
+function show(v){
+  if (v !== "sim" && rec) rec.stop();
+  document.body.dataset.view = v;
+  document.querySelectorAll("nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === v));
+  if (v === "sim" && !three){
+    try { three = build3D(); }
+    catch (err) {
+      console.error(err);
+      if (!$("no3d")){ const m = document.createElement("p"); m.id = "no3d"; m.style.padding = "40px 20px"; m.textContent = "The 3D view could not load (WebGL or three.js). Buttons, tables and the log still work."; stage.appendChild(m); }
+    }
+  }
+  window.scrollTo(0,0);
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) show(b.dataset.go); });
+
 /* ---------- second screen: this window controls, the other one mirrors it ---------- */
 const isDisplay = () => document.body.classList.contains("display");
 const channel = window.BroadcastChannel ? new BroadcastChannel("softmania-splunk-sim") : null;
@@ -1484,6 +1805,7 @@ function receive(m){
   if (m.camSerial !== camSerial){ camSerial = m.camSerial; }
   camFocus = m.camFocus; $("showload").checked = m.showload; $("followcam").checked = m.followcam;
   if (m.light !== isLight()) setTheme(m.light);
+  $("coScen").textContent = m.scen;
 }
 if (channel) channel.onmessage = e => receive(e.data);
 else addEventListener("storage", e => { if (e.key === "softmania-sync" && e.newValue) receive(JSON.parse(e.newValue)); });
@@ -1492,7 +1814,7 @@ function syncSend(){
   if (displaySeen && now-displaySeen < 70000 && now-sentAt > 150){
     sentAt = now;
     post({type:"state", s:snapshot(), title:$("coTitle").textContent, text:$("coText").innerHTML, example:$("coExample").innerHTML,
-      hidden:$("callout").hidden, warn:$("callout").className, camFocus, camSerial, paused, showload:$("showload").checked, followcam:$("followcam").checked, light:isLight()});
+      hidden:$("callout").hidden, warn:$("callout").className, camFocus, camSerial, paused, showload:$("showload").checked, followcam:$("followcam").checked, light:isLight(), scen:$("coScen").textContent});
   }
   const linked = displaySeen && now-displaySeen < 70000;
   const text = linked ? "✔ Display window connected" : "No display window connected";
@@ -1505,12 +1827,12 @@ function mirrorFrame(dt){
   const text = !heard ? "Waiting for the control window… keep it open in this same browser." : performance.now()-heard > 70000 ? "Control window lost. Reopen it to resume." : "";
   if ($("waiting").textContent !== text) $("waiting").textContent = text;
 }
-function beDisplay(){ document.body.classList.add("display"); $("flowsnd").checked = false; soundOn = false; }
+function beDisplay(){ endScenario(); show("sim"); document.body.classList.add("display"); $("flowsnd").checked = false; soundOn = false; }
 $("asdisplay").onclick = () => { exitReplay(); beDisplay(); };
 $("leavedisplay").onclick = () => { document.body.classList.remove("display"); history.replaceState(null,"",location.pathname); $("reset").onclick(); };
 function setTheme(light){
   document.body.classList.toggle("light", light);
-  $("theme").textContent = light ? "🌙 Dark theme" : "☀ Light theme";
+  $("theme").innerHTML = light ? '🌙<span class="long"> Dark theme</span>' : '☀<span class="long"> Light theme</span>';
   if (three) three.theme();
   sentAt = 0;
   try { localStorage.setItem("softmania-theme", light ? "light" : "dark"); } catch (e) {}
@@ -1518,13 +1840,7 @@ function setTheme(light){
 $("theme").onclick = () => setTheme(!isLight());
 $("hide3d").onchange = e => document.body.classList.toggle("nostage", e.target.checked);
 
-reset();
-try { three = build3D(); }
-catch (err) {
-  const m = document.createElement("p"); m.style.padding = "20px";
-  m.textContent = "The 3D view could not load (WebGL or three.js). Buttons, tables and the log still work.";
-  stage.prepend(m);
-}
+buildPanels(); reset(); volumeUI(); show("home");
 try { if (localStorage.getItem("softmania-theme") === "light") setTheme(true); } catch (e) {}
 if (location.hash === "#display") beDisplay();
 let last = performance.now();
@@ -1535,6 +1851,8 @@ function frame(now){
     if (three) three(mirrorPaused ? 0 : dt);
     return requestAnimationFrame(frame);
   }
+  // the clock only runs while the simulator is open
+  if (document.body.dataset.view !== "sim") return requestAnimationFrame(frame);
   if (!paused) tick(dt);
   capture();
   if (!replay && curRun && curRun.steps.length > 1 && curRun.steps.length !== lastDiffAt){
@@ -1552,6 +1870,7 @@ function frame(now){
   $("coNext").dataset.over = over ? "1" : "";
   if (over){ $("coNext").hidden = false; $("coNext").disabled = false; $("coNext").textContent = "Overview ⌂"; }
   if (replay){ $("coNext").hidden = false; $("coNext").disabled = replay.i >= replay.run.steps.length-1; $("coNext").textContent = "Next ▶"; }
+  guide();
   $("cut").textContent = netCut ? "🔌 Restore network" : "✂ Cut IHF→Indexer network";
   if (three) { three(paused ? 0 : dt); recordFrame(); }
   requestAnimationFrame(frame);
