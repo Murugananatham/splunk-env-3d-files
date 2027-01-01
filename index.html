@@ -13,6 +13,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,san
 button,select{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer}
 button:hover{border-color:var(--acc)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#presbox{position:absolute;right:10px;top:46px;z-index:2;width:clamp(110px,17vw,200px);aspect-ratio:4/5;border:2px solid var(--acc);border-radius:12px;overflow:hidden;background:#37383d;box-shadow:0 8px 24px #0007;pointer-events:none}
+#presbox canvas,#presbox video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#presbox[hidden],#presbox video[hidden],#presbox canvas[hidden]{display:none}
+@media (max-width:800px){#presbox{right:6px;width:92px}}
+#studio .page{max-width:900px}#studio label{max-width:100%;min-width:0}#studio select{min-width:0;flex:1;max-width:100%}
+.stu{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start}
+.stu .cam{position:relative;aspect-ratio:4/5;border-radius:14px;overflow:hidden;background:#111418;border:2px solid var(--line)}
+.stu .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.stu .cam video.mirror{transform:scaleX(-1)}
+.stu .cam video[hidden]{display:none}.stu .cam span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:#c9d1dc;font-size:14px}
+.stu .cam span:empty{display:none}.stu.rec .cam{border-color:var(--bad)}.stu.voiceonly .cam{aspect-ratio:auto;height:110px}
+#stuline{font-size:22px;line-height:1.55;margin:8px 0 14px}
+#stu select,.stu select{max-width:100%}
+@media (max-width:700px){.stu{grid-template-columns:minmax(0,1fr)}.stu .cam{max-width:240px;margin:auto;width:100%}#stuline{font-size:18px}}
 </style>
 </head>
 <body>
@@ -110,7 +123,7 @@ th{color:var(--dim);font-weight:500}
 #brand nav button.on{border-color:var(--acc);background:var(--btn);font-weight:700}
 #theme{margin-left:0!important}
 #uisnd{padding:2px 8px;min-height:0;font-size:12px}body.display #uisnd{display:none}@media (max-width:420px){header nav button{padding-left:8px;padding-right:8px}#brand{gap:5px}#uisnd,#theme{padding:2px 6px}}
-body:not([data-view=sim]) #app,body:not([data-view=home]) #home,body:not([data-view=scen]) #scen{display:none}
+body:not([data-view=sim]) #app,body:not([data-view=home]) #home,body:not([data-view=scen]) #scen,body:not([data-view=studio]) #studio{display:none}
 body.display nav{display:none}
 .page{max-width:940px;margin:0 auto;padding:28px 18px 56px}
 .hero{text-align:center;padding:26px 0 10px}.hero h1{font-size:clamp(26px,5vw,42px);line-height:1.15;margin:12px 0}
@@ -301,13 +314,33 @@ body[data-view=sim] #callout:not([hidden]){animation:rise .4s ease}
   <p>Open a scenario to see what you will learn. <b>Play</b> runs it with automatic explanations; <b>Step by step</b> waits for you to press Next.</p>
   <div id="scenlist"></div>
 </div></main>
+<main id="studio"><div class="page">
+  <h1>🎙 Recording studio</h1>
+  <p>Read each line in your own words or exactly as written. Your recording plays at that step of the simulation. Recordings are saved in this browser; download them to add them to your website.</p>
+  <div class="row"><label>Record <select id="stumode"><option value="presenter">Face and voice</option><option value="voice">Voice only</option></select></label>
+    <label>Scenario <select id="stuscen"></select></label></div>
+  <p><b id="stucount"></b> <small id="stutotal"></small></p>
+  <div class="stu" id="stu">
+    <div class="cam"><video id="stulive" class="mirror" playsinline muted hidden></video><video id="stuplay" playsinline controls hidden></video><span id="stumsg"></span></div>
+    <div>
+      <p id="stuline"></p>
+      <div class="row"><button id="sturec" class="primary">● Record</button><button id="stuhear">▶ Play back</button><button id="studel">Delete</button></div>
+      <div class="row"><button id="stuprev">◀ Previous</button><button id="stunext">Next line ▶</button></div>
+      <p><small id="stunote" role="status"></small></p>
+    </div>
+  </div>
+  <h2>Put your recordings on your website</h2>
+  <p>Download the zip, unzip it, and upload its folders next to <code>index.html</code>. GitHub's upload page takes up to 100 files at a time.</p>
+  <div class="row"><button id="stuzip">⬇ Download all recordings</button><button data-go="scen">▶ Try them in a scenario</button></div>
+</div></main>
 <div id="app">
   <div id="stage">
     <div id="simbadge">🧪 SIMULATION · no real servers</div>
     <button id="ctl"></button>
     <div id="legend"><i style="background:var(--P)"></i>Primary<i style="background:var(--S)"></i>Searchable<i style="background:var(--N)"></i>Non-searchable<span class="hint"><br>Drag = rotate, Shift+drag = move, scroll or pinch = zoom, click = details</span></div>
     <div id="zoombar"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zhome" aria-label="Reset view">⌂</button></div>
-    <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><small id="coScen"></small><h2 id="coTitle"></h2><p id="coText"></p><div id="coExample"></div><button id="coPrev" hidden>◀ Back</button> <button id="coPlay" hidden>▶ Play</button> <button id="coNext">Next ▶</button> <button id="coShot" aria-label="Save picture of this step">📷</button> <button id="coAuto" hidden></button> <button id="coExit" hidden>Exit scenario</button> <button id="coVoice"></button></div>
+    <div id="callout" role="status" hidden><button id="coClose" aria-label="Close">✕</button><small id="coScen"></small><h2 id="coTitle"></h2><p id="coText"></p><div id="coExample"></div><button id="coPrev" hidden>◀ Back</button> <button id="coPlay" hidden>▶ Play</button> <button id="coNext">Next ▶</button> <button id="coShot" aria-label="Save picture of this step">📷</button> <button id="coAuto" hidden></button> <button id="coExit" hidden>Exit scenario</button> <button id="coVoice"></button> <button id="coPres"></button></div>
+    <div id="presbox" hidden><canvas id="prescanvas" width="360" height="450" role="img" aria-label="Presenter"></canvas><video id="presvid" playsinline hidden></video></div>
     <div id="info" role="dialog" aria-label="Component details" hidden><button id="infoClose" aria-label="Close">✕</button><div id="infoBody"></div><button id="infoFail">Fail / Recover</button></div>
   </div>
   <div id="side">
@@ -336,6 +369,8 @@ body[data-view=sim] #callout:not([hidden]){animation:rise .4s ease}
       <label><input type="checkbox" id="flowsnd" checked> Background music</label>
       <label><input type="checkbox" id="voiceon" checked> Explainer voice</label>
       <label>Voice <select id="voicesel"></select></label>
+      <label><input type="checkbox" id="preson"> Narrator view</label>
+      <label>Try my own video <input type="file" id="presfile" accept="video/*"></label>
       <label><input type="checkbox" id="followcam" checked> Follow-action camera</label>
     </details>
     <details class="sec"><summary>Second screen and recording</summary>
@@ -1388,7 +1423,7 @@ const UI_SOUNDS = {
   close: () => { glide(760,380,0,.12,.055,"triangle"); glide(380,250,.06,.12,.03); },
   start: () => { swoosh(300,3200,.6,.11); [392,523,659,880].forEach((f,n) => glide(f,f*1.01,.06+n*.07,.16,.05,"triangle")); }
 };
-function uiSound(kind){ if (!exporting && audio()) UI_SOUNDS[kind](); }
+function uiSound(kind){ if (!exporting && document.body.dataset.view !== "studio" && audio()) UI_SOUNDS[kind](); }   // silent while recording
 document.addEventListener("click", e => {
   if (!e.isTrusted) return;
   const el = e.target.closest("button, summary, a.btn"); if (!el || el.id === "sound" || el.id === "uisnd") return;
@@ -1540,21 +1575,129 @@ function lineFor(title,text){
 const voiceBusy = () => performance.now() < voiceUntil;
 /* Recorded or AI-generated clips live in voice/<id>.mp3 and are listed in voice/index.json.
    The id is made from the spoken words, so an edited line simply falls back to the browser voice. */
-let clips = new Set(), player = null, playerWired = false;
-fetch("voice/index.json").then(r => r.ok ? r.json() : []).then(list => clips = new Set(list)).catch(() => {});
+let clips = new Map(), player = null, playerWired = false;
+const clipUrl = (folder,file) => file.startsWith("blob:") ? file : folder+"/"+file;
+fetch("voice/index.json").then(r => r.ok ? r.json() : []).then(list => list.forEach(n => { const id = n.split(".")[0]; if (!clips.has(id)) clips.set(id, n.includes(".") ? n : n+".mp3"); })).catch(() => {});
 function lineId(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h,16777619); } return (h>>>0).toString(16).padStart(8,"0"); }
 function playClip(id, turn){
   if (!player){ player = new Audio(); player.preload = "auto"; }
   if (!playerWired && audio()){ try { ac.createMediaElementSource(player).connect(output()); playerWired = true; } catch (e) {} }   // so recordings include it
   player.onended = player.onerror = () => { if (turn === talking) voiceUntil = performance.now()+700; };
-  player.src = "voice/"+id+".mp3"; voiceUntil = performance.now()+60000;
+  player.src = clipUrl("voice", clips.get(id)); voiceUntil = performance.now()+60000;
   player.play().catch(() => { if (turn === talking) voiceUntil = 0; });
 }
-function hush(){ talking++; voiceUntil = 0; if (synth) synth.cancel(); if (player) player.pause(); }
+function hush(){ talking++; voiceUntil = 0; mouthUntil = 0; if (synth) synth.cancel(); if (player) player.pause(); if (!ownVideo) presvid.pause(); }
+
+/* ---------- presenter: a cartoon guide, replaced by your own recordings when they exist ----------
+   presenter/<id>.mp4 files (ids as in the narration script) are listed in presenter/index.json. */
+/* cartoon presenter, drawn on a 320x400 grid. open = mouth 0..1, t = seconds */
+function drawPresenter(g, w, h, t, open, talking){
+  const P = d => new Path2D(d), fill = (d,c) => { g.fillStyle = c; g.fill(P(d)); };
+  const line = (d,c,wd) => { g.strokeStyle = c; g.lineWidth = wd; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(P(d)); };
+  const oval = (x,y,rx,ry,c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x,y,rx,ry,0,0,7); g.fill(); };
+  const k = Math.max(w/320, h/400);
+  g.save(); g.clearRect(0,0,w,h); g.translate((w-320*k)/2, (h-400*k)/2); g.scale(k,k);
+  g.fillStyle = "#37383d"; g.fillRect(0,0,320,400);
+  fill("M222 205Q222 180 252 182Q314 190 320 250V400H222Z","#191a1e");            // chair back
+  const breathe = Math.sin(t*1.7)*1.2;
+  g.save(); g.translate(0,breathe);
+  fill("M20 402C24 330 58 290 112 272L160 290L208 270C262 286 300 326 306 402Z","#2b2f74");   // shirt
+  fill("M128 230H192V282L160 322L128 282Z","#a8694a");                              // neck
+  fill("M128 244Q160 272 192 244V256Q160 290 128 256Z","#8f5540");
+  fill("M112 272L130 258L160 322L124 318Z","#363b8a"); fill("M208 270L190 258L160 322L198 316Z","#363b8a");  // collar
+  line("M160 322V400","#23265f",2);
+  oval(150,348,5,5,"#d9b48c"); oval(150,386,5,5,"#d9b48c");
+  g.restore();
+  // head moves gently, a little more while speaking
+  const nod = talking ? Math.sin(t*3.1)*1.8 : Math.sin(t*1.1)*.6;
+  g.translate(160,240); g.rotate(Math.sin(t*(talking ? 1.9 : .7))*(talking ? .028 : .012)); g.translate(-160,-240+nod+breathe*.6);
+  oval(88,162,13,21,"#a8694a"); oval(232,162,13,21,"#a8694a");
+  fill("M92 128C92 70 124 62 160 62C198 62 228 72 228 130V166C228 214 196 258 160 258C124 258 92 214 92 166Z","#b9785a");
+  // hair: thick, swept up
+  fill("M90 156C78 118 78 82 98 62C100 40 126 34 142 36C158 14 196 22 208 36C236 36 248 62 240 84C250 106 242 134 231 158C229 130 224 112 212 100C190 92 176 80 166 82C142 96 120 90 108 104C96 116 93 132 90 156Z","#17151a");
+  line("M112 66Q136 44 170 44M132 76Q158 54 200 54M178 76Q206 66 228 82","#3b3640",3);
+  // brows, eyes
+  const lift = talking ? Math.max(0,Math.sin(t*2.3))*2.5 : 0;
+  g.save(); g.translate(0,-lift);
+  line("M108 133Q124 125 144 132","#1c1718",6); line("M176 132Q196 125 212 133","#1c1718",6); g.restore();
+  const blink = (t%3.7) < .13;
+  [126,194].forEach(x => {
+    if (blink) return line("M"+(x-10)+" 154Q"+x+" 158 "+(x+10)+" 154","#2a1c17",3);
+    oval(x,154,11,6.5,"#f3ebe4"); oval(x+1,154,5.2,5.6,"#2b1a12"); oval(x+3,152,1.6,1.6,"#fff");
+    line("M"+(x-11)+" 150Q"+x+" 144 "+(x+11)+" 150","#2a1c17",2.5);
+  });
+  // glasses
+  g.fillStyle = "#bcd8ff18"; g.strokeStyle = "#15161a"; g.lineWidth = 4.5;
+  [[100,138],[168,138]].forEach(([x,y]) => { g.beginPath(); g.roundRect(x,y,52,33,8); g.fill(); g.stroke(); });
+  line("M152 148Q160 143 168 148M100 146L86 150M220 146L234 150","#15161a",4);
+  // nose
+  line("M160 156Q156 180 148 188Q160 196 172 188","#8f5540",3);
+  // short beard along the jaw, moustache and chin patch
+  fill("M94 168C98 220 126 262 160 262C194 262 222 220 226 168C220 200 210 216 196 214C186 204 134 204 124 214C110 216 100 200 94 168Z","#2a211fd0");
+  oval(160,221,27,15,"#b9785a");
+  const o = Math.max(0, Math.min(1, open));
+  if (o < .08) line("M141 219Q160 229 179 219","#6e2f2c",4.5);
+  else {
+    oval(160,221+o*2,19-o*3,3+o*11,"#4a1618");
+    g.save(); g.beginPath(); g.ellipse(160,221+o*2,19-o*3,3+o*11,0,0,7); g.clip();
+    g.fillStyle = "#f4ede6"; g.fillRect(138,206,44,12+o*2); oval(160,233+o*9,13,7,"#b5534f"); g.restore();
+  }
+  fill("M132 214C140 201 154 202 160 207C166 202 180 201 188 214C176 209 168 211 160 213C152 211 144 209 132 214Z","#1d1718");
+  fill("M148 "+(236+o*9)+"Q160 "+(232+o*9)+" 172 "+(236+o*9)+"Q166 "+(248+o*7)+" 160 "+(248+o*7)+"Q154 "+(248+o*7)+" 148 "+(236+o*9)+"Z","#2a211f");
+  g.restore();
+}
+
+const presvid = $("presvid");
+let presOn = false, presClips = new Map(), ownVideo = false, mouthUntil = 0, mouth = 0, presWired = false;
+try { presOn = localStorage.getItem("softmania-narrator") === "on"; } catch (e) {}   // hidden until the learner asks for it
+fetch("presenter/index.json").then(r => r.ok ? r.json() : []).then(list => list.forEach(n => { const id = n.split(".")[0]; if (!presClips.has(id)) presClips.set(id, n.includes(".") ? n : n+".mp4"); })).catch(() => {});
+function wirePres(){ if (!presWired && audio()){ try { ac.createMediaElementSource(presvid).connect(output()); presWired = true; } catch (e) {} } }
+function showVideo(on){ presvid.hidden = !on; $("prescanvas").hidden = on; }
+function playPresenter(file, turn){
+  wirePres(); showVideo(true); presvid.loop = false; presvid.muted = !voiceOn;
+  const done = () => { if (turn === talking){ voiceUntil = performance.now()+700; showVideo(false); } };
+  presvid.onended = presvid.onerror = done;
+  presvid.src = clipUrl("presenter", file); voiceUntil = performance.now()+600000;
+  presvid.play().catch(done);
+}
+function presUI(){ $("coPres").textContent = presOn ? "🧑 Hide narrator" : "🧑 Show narrator"; $("preson").checked = presOn; }
+function setPresenter(on){
+  presOn = on; presUI(); if (!on && ownVideo) presvid.pause();
+  try { localStorage.setItem("softmania-narrator", on ? "on" : "off"); } catch (e) {}
+}
+$("coPres").onclick = () => setPresenter(!presOn);
+$("preson").onchange = e => setPresenter(e.target.checked);
+$("presfile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  ownVideo = true; setPresenter(true); setVoice(false); wirePres(); showVideo(true);
+  presvid.onended = presvid.onerror = null; presvid.muted = false; presvid.loop = true;
+  presvid.src = URL.createObjectURL(f); presvid.play().catch(() => {});
+};
+function presenterFrame(){
+  const box = $("presbox"), visible = presOn && document.body.dataset.view === "sim" && !isDisplay();
+  if (box.hidden === visible) box.hidden = !visible;
+  if (!visible){
+    const heard = !ownVideo && document.body.dataset.view === "sim" && voiceBusy() && !presvid.hidden;
+    if (!presvid.paused && (paused || !heard)) presvid.pause(); else if (heard && !paused && presvid.paused && !presvid.ended) presvid.play().catch(() => {});
+    return;
+  }
+  if (!presvid.hidden){
+    if (paused && !presvid.paused) presvid.pause();
+    else if (!paused && presvid.paused && !presvid.ended && (ownVideo || voiceBusy())) presvid.play().catch(() => {});
+    return;
+  }
+  const t = performance.now()/1000, talk = !paused && (voiceBusy() || performance.now() < mouthUntil);
+  const target = talk ? Math.max(0, Math.sin(t*13)*.45 + Math.sin(t*7.3)*.35 + .3) : 0;
+  mouth += (target-mouth)*.5;
+  drawPresenter($("prescanvas").getContext("2d"), 360, 450, t, mouth, talk);
+}
 function narrate(title,text){
   hush();
-  if (!voiceOn || exporting || title === "Cluster healthy" || document.body.dataset.view !== "sim" || isDisplay()) return;
+  if (exporting || title === "Cluster healthy" || document.body.dataset.view !== "sim" || isDisplay()) return;
   const line = lineFor(title,text), id = lineId(line);
+  if (!ownVideo && presClips.has(id) && (presOn || (voiceOn && !clips.has(id)))){ playPresenter(presClips.get(id), talking); return; }
+  if (!ownVideo) showVideo(false);
+  if (!voiceOn){ if (!ownVideo) mouthUntil = performance.now()+Math.min(9000, line.length*55); return; }
   if (clips.has(id)){ playClip(id, talking); return; }
   if (!synth) return;
   // short sentences sound more natural, and some browsers cut off long ones
@@ -1708,6 +1851,14 @@ function recordFrame(){
     c.fillStyle = p.call; c.fillRect(16,16,400,height);
     c.strokeStyle = p.acc; c.lineWidth = 2; c.strokeRect(16,16,400,height);
     c.save(); c.beginPath(); c.rect(16,16,400,height); c.clip(); writeRows(c,rows,30,28); c.restore();
+  }
+  if (!$("presbox").hidden){
+    const v = presvid.hidden ? $("prescanvas") : presvid, vw = v.videoWidth || v.width, vh = v.videoHeight || v.height;
+    if (vw && vh){   // crop to 4:5, as it looks on screen
+      const cw = Math.min(vw, vh*.8), ch = cw*1.25;
+      c.drawImage(v, (vw-cw)/2, (vh-ch)/2, cw, ch, 1064, 428, 200, 250);
+      c.strokeStyle = p.acc; c.lineWidth = 2; c.strokeRect(1064,428,200,250);
+    }
   }
   c.fillStyle = p.tag; c.fillRect(0,692,1280,28);
   c.textBaseline = "top"; c.fillStyle = p.ink; c.font = font(13,true); c.fillText("Created by Soft Mania",14,699);
@@ -2158,7 +2309,9 @@ $("coExit").onclick = () => { endScenario(); $("reset").onclick(); show("scen");
 
 /* ---------- pages ---------- */
 function show(v){
+  if (v !== "studio" && document.body.dataset.view === "studio" && location.hash === "#studio") history.replaceState(null,"",location.pathname+location.search);
   if (v !== "sim"){ if (rec) rec.stop(); hush(); }
+  if (v === "studio") studioOpen(); else studioClose();
   if (v !== "sim" && ac && bed){ bed.out.gain.setTargetAtTime(0, ac.currentTime, .2); fire.out.gain.setTargetAtTime(0, ac.currentTime, .2); }
   document.body.dataset.view = v;
   document.querySelectorAll("nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === v));
@@ -2232,13 +2385,153 @@ $("theme").onclick = () => setTheme(!isLight());
 $("uisnd").onclick = () => $("sound").click();
 $("hide3d").onchange = e => document.body.classList.toggle("nostage", e.target.checked);
 
-loadVoices(); buildPanels(); reset(); volumeUI(); voiceUI(); show("home");
+/* ---------- recording studio: your own face and voice for every line ---------- */
+const SCRIPT = [["One indexer crashes and returns", "Hey there! Let's walk through this one together: One indexer crashes and returns. indexer 1 stops without warning. Follow how the manager detects it and repairs the cluster. Right now everything's healthy. So, let's break something."], ["One indexer crashes and returns", "Okay, so indexer 1 just went down. Here's the funny part: the cluster manager doesn't even know yet. It's waiting for a heartbeat that isn't coming. Meanwhile the forwarders have noticed, and they're quietly sending data to the other indexers."], ["One indexer crashes and returns", "Now look at the forwarders. The intermediate forwarders see the TCP connection to indexer 1 fail and pick another indexer from their list. Nothing gets lost, they simply try someone else."], ["One indexer crashes and returns", "So what would your users notice right now? Honestly, some missing results. Buckets whose primary copy was on indexer 1 aren't being searched until the primaries are reassigned."], ["One indexer crashes and returns", "You might wonder, why doesn't the manager just act straight away? Well, one missed heartbeat could just be a tiny network hiccup. So it waits a bit, before it starts copying data all over the place."], ["One indexer crashes and returns", "Alright, time's up. The manager now says, indexer 1 is officially down. It hands out a new generation ID, and starts fixing things."], ["One indexer crashes and returns", "First job: find new primaries. This one's quick, because nothing actually moves. Another copy just gets told, you're in charge now. And searches are back to normal."], ["One indexer crashes and returns", "Next up, the search factor. Some copies only have the raw data, so the indexer builds the index files for them. After that, they're searchable too."], ["One indexer crashes and returns", "So here's the catch. You can still search, but the cluster isn't complete. Only 2 peer, s, left. a replication factor of 3 needs 3 peers, so the manager can't fix this until a peer returns."], ["One indexer crashes and returns", "Good news, indexer 1 is coming back up. And its data is still sitting on disk, so we're not starting from zero."], ["One indexer crashes and returns", "Behind the scenes, someone had to sort this out. Find and fix the cause first, then start Splunk on the host."], ["One indexer crashes and returns", "And indexer 1 is back in the family. The manager counts its copies again and tells the forwarders."], ["One indexer crashes and returns", "One last bit of housekeeping. The primaries get spread around again, so one indexer isn't doing all the work."], ["One indexer crashes and returns", "And there we go. The cluster's complete again. All data's searchable, and both factors are met. Nicely done."], ["A second indexer fails", "Hey there! Let's walk through this one together: A second indexer fails. Two indexers are lost one after the other. See when the cluster can no longer meet its factors. Right now everything's healthy. So, let's break something."], ["A second indexer fails", "Okay, so indexer 2 just went down. Here's the funny part: the cluster manager doesn't even know yet. It's waiting for a heartbeat that isn't coming. Meanwhile the forwarders have noticed, and they're quietly sending data to the other indexers."], ["A second indexer fails", "Now look at the forwarders. The intermediate forwarders see the TCP connection to indexer 2 fail and pick another indexer from their list. Nothing gets lost, they simply try someone else."], ["A second indexer fails", "So what would your users notice right now? Honestly, some missing results. Buckets whose primary copy was on indexer 2 aren't being searched until the primaries are reassigned."], ["A second indexer fails", "Alright, time's up. The manager now says, indexer 2 is officially down. It hands out a new generation ID, and starts fixing things."], ["A second indexer fails", "Uh oh, watch the queues. 4.4 megabytes a second is arriving but the indexers can only write 3.5 megabytes a second. Data piles up in the output , T C P out, queue. With acknowledgements turned on, unacknowledged data also stays in the wait queue."], ["A second indexer fails", "So here's the catch. You can still search, but the cluster isn't complete. Only 1 peer, s, left. a search factor of 2 needs 2 peers. a replication factor of 3 needs 3 peers, so the manager can't fix this until a peer returns."], ["A second indexer fails", "We're halfway full now. And it's like a traffic jam, the queues behind start backing up one after another."], ["A second indexer fails", "And that's back pressure. The queues are completely full, so the forwarders basically say, stop, I can't take any more. The sources pause, and wait their turn."], ["A second indexer fails", "Good news, indexer 2 is coming back up. And its data is still sitting on disk, so we're not starting from zero."], ["A second indexer fails", "And indexer 2 is back in the family. The manager counts its copies again and tells the forwarders."], ["A second indexer fails", "Phew. The queues have emptied out, and everything that was waiting got delivered."], ["Every indexer is down (back pressure)", "Hey there! Let's walk through this one together: Every indexer is down , back pressure,. No indexer can be reached. Data has nowhere to go. Right now everything's healthy. So, let's break something."], ["Every indexer is down (back pressure)", "Okay, so indexer 3 just went down. Here's the funny part: the cluster manager doesn't even know yet. It's waiting for a heartbeat that isn't coming. Meanwhile the forwarders have noticed, and they're quietly sending data to the other indexers."], ["Every indexer is down (back pressure)", "Every indexer has crashed. All 3 peers are gone. Searches can't return indexed data."], ["Every indexer is down (back pressure)", "Data has nowhere to go. The forwarders try each indexer in turn and every connection fails. They start holding data in their queues. Watch the queue gauges fill."], ["Every indexer is down (back pressure)", "Uh oh, watch the queues. The intermediate forwarders can't reach any indexer. Data piles up in the output , T C P out, queue. With acknowledgements turned on, unacknowledged data also stays in the wait queue."], ["Every indexer is down (back pressure)", "Alright, time's up. The manager now says, indexer 3 is officially down. It hands out a new generation ID, and starts fixing things."], ["Every indexer is down (back pressure)", "All indexers are down. Data can't be searched. Forwarders hold data in their queues; when the queues fill, inputs block. Recover a peer."], ["Every indexer is down (back pressure)", "Good news, indexer 3 is coming back up. And its data is still sitting on disk, so we're not starting from zero."], ["Every indexer is down (back pressure)", "And indexer 3 is back in the family. The manager counts its copies again and tells the forwarders."], ["Cluster manager outage", "Hey there! Let's walk through this one together: Cluster manager outage. The manager goes down, and while it is away an indexer fails too. Right now everything's healthy. So, let's break something."], ["Cluster manager outage", "So the cluster manager is down. Sounds scary, right? But actually, indexing and searching carry on just fine for now."], ["Cluster manager outage", "So how would you even spot this? Peers can't heartbeat to the manager and the manager UI doesn't load."], ["Cluster manager outage", "But here's why you shouldn't relax. If an indexer fails now, nobody can run bucket fix-up: primaries aren't reassigned and search results become partial."], ["Cluster manager outage", "Alright, so how do we fix it? Restart the manager, or switch to a standby manager."], ["Cluster manager outage", "Alright, so how do we fix it? Peers re-register, the manager waits for them all, then repairs whatever broke while it was away."], ["Cluster manager outage", "The manager is down too!. Nobody reassigns this peer's primaries, so those buckets stay out of search results until the manager returns and runs fix-up."], ["Cluster manager outage", "Great, Cluster Manager is back. It waits a quiet period for peers to re-register, then runs any pending fix-up."], ["An intermediate forwarder fails", "Hey there! Let's walk through this one together: An intermediate forwarder fails. heavy forwarder 1 goes down. The universal forwarders must find another path. Right now everything's healthy. So, let's break something."], ["An intermediate forwarder fails", "heavy forwarder 1 is down. Universal Forwarders auto load balance across the remaining heavy forwarders."], ["An intermediate forwarder fails", "So how would you even spot this? Forwarders log connection errors to the failed heavy forwarder and the remaining heavy forwarders receive more traffic."], ["An intermediate forwarder fails", "What does this mean in practice? 1 of 2 heavy forwarders carry all the traffic, so each takes more CPU and network load. It's now a single point of failure."], ["An intermediate forwarder fails", "Great, heavy forwarder 1 is back."], ["Network cut between forwarders and indexers", "Hey there! Let's walk through this one together: Network cut between forwarders and indexers. Every server is healthy, but the path between two tiers is broken. Right now everything's healthy. So, let's break something."], ["Network cut between forwarders and indexers", "Network cut: heavy forwarder → Indexers. The indexers and cluster manager are healthy; only the path from the heavy forwarders is broken. Watch the forwarder queues."], ["Network cut between forwarders and indexers", "Network restored. The heavy forwarders reconnect to the indexers and start draining their queues."], ["Syslog server failure", "Hey there! Let's walk through this one together: Syslog server failure. Routers and switches keep talking, but nobody is listening. Right now everything's healthy. So, let's break something."], ["Syslog server failure", "Syslog server is down. Routers and switches keep sending UDP syslog, but nothing receives it."], ["Syslog server failure", "So how would you even spot this? Searches for network device logs stop returning new events."], ["Syslog server failure", "And this is the painful bit. UDP has no retry, so logs sent now are lost. Linux and Windows data is unaffected. Prevent it with 2 syslog servers behind a load balancer."], ["Syslog server failure", "Great, Syslog server is back. New logs arrive; whatever was sent by UDP during the outage is gone."], ["Search head captain crashes", "Hey there! Let's walk through this one together: Search head captain crashes. The captain is lost and the remaining members elect a new one. Right now everything's healthy. So, let's break something."], ["Search head captain crashes", "The captain just went down. Don't worry, the others are going to vote for a new one. The remaining 2 members are still a majority, so a new captain election starts."], ["Search head captain crashes", "What a user experiences. A user on the failed search head is moved to another one by the load balancer."], ["Search head captain crashes", "Election in progress. In real life this can take 1-2 minutes. Only ad hoc searches run until it finishes."], ["Search head captain crashes", "We have a new captain! Scheduled searches are running again."], ["Search head captain crashes", "Great, search head 1 is back."], ["Search head cluster loses its majority", "Hey there! Let's walk through this one together: Search head cluster loses its majority. So many members fail that no captain can be elected. Right now everything's healthy. So, let's break something."], ["Search head cluster loses its majority", "search head 2 down: majority lost. A captain needs a majority: 2 of 3 members. Only 1 remain, so no dynamic captain can be elected."], ["Search head cluster loses its majority", "What stops. Scheduled searches and alerts stop. You can still run ad hoc searches on the surviving search heads."], ["Search head cluster loses its majority", "Alright, so how do we fix it? Bring the members back. For disaster recovery only, you can assign a static captain , manual,. Even then, KV Store writes don't come back."], ["Search head cluster loses its majority", "Great, search head 2 is back."], ["Deployer is down", "Hey there! Let's walk through this one together: Deployer is down. Find out what the deployer is really needed for. Right now everything's healthy. So, let's break something."], ["Deployer is down", "Deployer is down. The search head cluster keeps running normally."], ["Deployer is down", "Let me give you an example. A change waits until the deployer returns."], ["Deployer is down", "What does this mean in practice? New apps and configuration bundles can't be pushed to the members."], ["Deployer is down", "Great, Deployer is back."], ["License Manager is unreachable", "Hey there! Let's walk through this one together: License Manager is unreachable. Nothing breaks at first. Then the grace period runs out. Right now everything's healthy. So, let's break something."], ["License Manager is unreachable", "License Manager is down. Nothing stops immediately. License peers have a 72-hour grace period."], ["License Manager is unreachable", "What to do during the grace period. Restore the License Manager, or the network to it, well before the 72 hours end."], ["License Manager is unreachable", "Now let's fast forward three days. Peers are now in violation. Indexing continues; whether search is blocked depends on license type and volume. This lasts until the peers reach the manager again."], ["License Manager is unreachable", "Great, License Manager is back. Peers reconnect and the violation clears."], ["Monitoring Console is down", "Hey there! Let's walk through this one together: Monitoring Console is down. The environment runs, but you are flying blind. Right now everything's healthy. So, let's break something."], ["Monitoring Console is down", "Monitoring Console is down. Data flow and search are unaffected."], ["Monitoring Console is down", "Let me give you an example. You must check health by hand."], ["Monitoring Console is down", "What does this mean in practice? No health dashboards or MC alerts, so other problems may be noticed late."], ["Monitoring Console is down", "Great, Monitoring Console is back."], ["Deployment Server is down", "Hey there! Let's walk through this one together: Deployment Server is down. Forwarders lose their source of configuration. Right now everything's healthy. So, let's break something."], ["Deployment Server is down", "Deployment Server is down. universal forwarders and heavy forwarders keep forwarding with the apps they already have."], ["Deployment Server is down", "Let me give you an example. Forwarder changes wait until the server returns."], ["Deployment Server is down", "What does this mean in practice? No new configuration, app updates or client onboarding."], ["Deployment Server is down", "Great, Deployment Server is back."], ["Sudden data surge", "Hey there! Let's walk through this one together: Sudden data surge. Something starts logging far more than usual. Watch each tier react. Right now everything's healthy. So, let's break something."], ["Sudden data surge", "Let's change the traffic. Incoming data: 17.4 megabytes a second. That's more than the indexers can write, so the forwarder queues will start to fill. Forwarder tier at 109% of its capacity, indexer tier at 166%. That's 1507 gigs a day, over the licence quota of 500 gigs a day, so the License Manager records warnings."], ["Sudden data surge", "Uh oh, watch the queues. 17.4 megabytes a second is arriving but the indexers can only write 10.5 megabytes a second. Data piles up in the output , T C P out, queue. With acknowledgements turned on, unacknowledged data also stays in the wait queue."], ["Sudden data surge", "Let's change the traffic. Incoming data: 4.4 megabytes a second. Every tier still has spare capacity. Forwarder tier at 27% of its capacity, indexer tier at 42%."], ["Scale out: add an indexer", "Hey there! Let's walk through this one together: Scale out: add an indexer. Data has grown beyond what the indexers can write. Add capacity while the cluster runs. Right now everything's healthy. So, let's break something."], ["Scale out: add an indexer", "Let's change the traffic. Incoming data: 12.0 megabytes a second. That's more than the indexers can write, so the forwarder queues will start to fill. Forwarder tier at 75% of its capacity, indexer tier at 114%. That's 1036 gigs a day, over the licence quota of 500 gigs a day, so the License Manager records warnings."], ["Scale out: add an indexer", "Uh oh, watch the queues. 12.0 megabytes a second is arriving but the indexers can only write 10.5 megabytes a second. Data piles up in the output , T C P out, queue. With acknowledgements turned on, unacknowledged data also stays in the wait queue."], ["Scale out: add an indexer", "Let's give the cluster some help. The new peer registers with the cluster manager and forwarders learn about it through indexer discovery. It takes new data at once. Older buckets stay where they are until an admin runs a data rebalance."], ["Scale out: add an indexer", "Let's change the traffic. Incoming data: 4.4 megabytes a second. Every tier still has spare capacity. Forwarder tier at 27% of its capacity, indexer tier at 31%."], ["Licence quota exceeded", "Hey there! Let's walk through this one together: Licence quota exceeded. The servers cope with the data, but the licence doesn't. Right now everything's healthy. So, let's break something."], ["Licence quota exceeded", "Let's change the traffic. Incoming data: 7.6 megabytes a second. Every tier still has spare capacity. Forwarder tier at 48% of its capacity, indexer tier at 73%. That's 659 gigs a day, over the licence quota of 500 gigs a day, so the License Manager records warnings."], ["Bad day: four failures at once", "Hey there! Let's walk through this one together: Bad day: four failures at once. Cluster manager, an indexer, a search head and the License Manager fail together. Right now everything's healthy. So, let's break something."], ["Bad day: four failures at once", "Four failures at once. The cluster manager, indexer 2, search head 1 and the License Manager are all down."], ["Bad day: four failures at once", "What does this mean in practice? Ingestion continues on the other indexers. Buckets whose primary was on indexer 2 are missing from searches because no manager can reassign them."], ["Bad day: four failures at once", "Now, if this were your shift, here's what I'd fix first. The cluster manager: without it the indexer failure can't be repaired. Then the indexer, then the search head. The License Manager has a 72-hour grace period, so it can wait."]];
+const stu = {mode:"presenter", i:0, stream:null, rec:null, timer:0, busy:false, saved:{presenter:new Map(), voice:new Map()}};
+const stuIds = SCRIPT.map(r => lineId(r[1]));
+const stuExt = type => type.includes("mp4") ? "mp4" : "webm";
+let dbPromise = null;
+function db(){
+  return dbPromise || (dbPromise = new Promise((ok,no) => {
+    const r = indexedDB.open("softmania-studio",1);
+    r.onupgradeneeded = () => r.result.createObjectStore("clips");
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  }));
+}
+async function dbDo(write, run){
+  const d = await db();
+  return new Promise((ok,no) => {
+    const t = d.transaction("clips", write ? "readwrite" : "readonly"), out = run(t.objectStore("clips"));
+    t.oncomplete = () => ok(out && out.result); t.onerror = t.onabort = () => no(t.error);
+  });
+}
+const clipMap = mode => mode === "voice" ? clips : presClips;
+function useClip(mode, id, blob){ const url = URL.createObjectURL(blob); stu.saved[mode].set(id, {blob, url}); clipMap(mode).set(id, url); }
+async function loadRecordings(){
+  try {
+    const keys = await dbDo(false, st => st.getAllKeys());
+    for (const k of keys){ const [mode,id] = k.split(":"); useClip(mode, id, await dbDo(false, st => st.get(k))); }
+  } catch (e) {}
+  if (document.body.dataset.view === "studio") studioUI();
+}
+const inScene = () => SCRIPT.map((r,i) => i).filter(i => SCRIPT[i][0] === $("stuscen").value);
+function studioUI(){
+  const list = inScene(), mine = stu.saved[stu.mode], have = mine.get(stuIds[stu.i]), recording = !!stu.rec;
+  $("stucount").textContent = "Line "+(list.indexOf(stu.i)+1)+" of "+list.length+(have ? " · ✔ recorded" : "");
+  $("stutotal").textContent = "("+stuIds.filter(id => mine.has(id)).length+" of "+stuIds.length+" lines done in this mode)";
+  $("stuline").textContent = SCRIPT[stu.i][1];
+  $("sturec").textContent = recording ? "■ Stop" : stu.busy ? "Get ready…" : have ? "● Record again" : "● Record";
+  $("sturec").disabled = stu.busy;
+  $("stuhear").disabled = $("studel").disabled = !have || recording || stu.busy;
+  ["stuprev","stunext","stumode","stuscen"].forEach(id => $(id).disabled = recording || stu.busy);
+  $("stuzip").disabled = !(stu.saved.presenter.size || stu.saved.voice.size);
+  $("stu").classList.toggle("rec", recording);
+  $("stu").classList.toggle("voiceonly", stu.mode === "voice");
+}
+function stuShow(playback){
+  $("stuplay").hidden = !playback; $("stulive").hidden = playback || !stu.stream || stu.mode === "voice";
+  if (!playback){ $("stuplay").pause(); $("stumsg").textContent = stu.mode === "voice" ? "🎤 Voice only" : stu.stream ? "" : "Press Record and allow the camera and microphone."; }
+  else $("stumsg").textContent = "";
+}
+function stopStream(){ if (stu.stream) stu.stream.getTracks().forEach(t => t.stop()); stu.stream = null; $("stulive").srcObject = null; }
+async function getStream(){
+  if (stu.stream) return stu.stream;
+  const audioWanted = {echoCancellation:true, noiseSuppression:true, autoGainControl:true};
+  stu.stream = await navigator.mediaDevices.getUserMedia({audio:audioWanted,
+    video: stu.mode === "presenter" && {width:{ideal:720}, height:{ideal:900}, facingMode:"user"}});
+  if (stu.mode === "presenter"){ $("stulive").srcObject = stu.stream; $("stulive").play().catch(() => {}); }
+  return stu.stream;
+}
+async function stuRecord(){
+  if (stu.rec) return stu.rec.stop();
+  const note = t => $("stunote").textContent = t;
+  if (!navigator.mediaDevices || !window.MediaRecorder) return note("This browser cannot record. Use Chrome or Edge.");
+  const turn = ++stu.timer;
+  stu.busy = true; note(""); studioUI();
+  try {
+    await getStream();
+    if (turn !== stu.timer) return stopStream();
+    stuShow(false);
+    for (let n = 3; n > 0; n--){ note("Starting in "+n+"…"); await new Promise(ok => setTimeout(ok,700)); if (turn !== stu.timer) return; }
+    const mode = stu.mode, id = stuIds[stu.i];
+    const types = (mode === "presenter" ? ["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm","video/mp4"]
+      : ["audio/mp4;codecs=mp4a.40.2","audio/webm;codecs=opus","audio/webm","audio/mp4"]).filter(t => MediaRecorder.isTypeSupported(t));
+    const parts = [], r = new MediaRecorder(stu.stream, {...(types[0] && {mimeType:types[0]}), videoBitsPerSecond:1200000, audioBitsPerSecond:128000});
+    r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    r.onstop = async () => {
+      stu.rec = null;
+      const blob = new Blob(parts, {type:r.mimeType || types[0]});
+      if (!blob.size){ note("Nothing was recorded. Try again."); return studioUI(); }
+      useClip(mode, id, blob);
+      try { await dbDo(true, st => st.put(blob, mode+":"+id)); note("Saved. Play it back, or go to the next line."); }
+      catch (e) { note("Recorded, but this browser could not keep it. Download it before closing the page."); }
+      studioUI();
+    };
+    stu.rec = r; r.start(); note("Recording… press Stop when you finish.");
+  } catch (e){
+    stopStream(); stuShow(false);
+    note("The camera or microphone is blocked. Allow it in the address bar. Inside claude.ai it may not be possible: use your GitHub page.");
+  } finally { if (turn === stu.timer){ stu.busy = false; studioUI(); } }
+}
+function stuGo(i){ stu.i = i; $("stunote").textContent = ""; stuShow(false); studioUI(); }
+function stuStep(d){ const list = inScene(), n = list.indexOf(stu.i)+d;
+  if (n >= 0 && n < list.length) return stuGo(list[n]);
+  const next = stu.i+d;
+  if (next >= 0 && next < SCRIPT.length){ $("stuscen").value = SCRIPT[next][0]; stuGo(next); }
+}
+function studioOpen(){ voiceUntil = 0; stuShow(false); studioUI(); }
+function studioClose(){
+  if (!stu.stream && !stu.busy && !stu.rec) return $("stuplay").pause();
+  stu.timer++; stu.busy = false; if (stu.rec) stu.rec.stop(); stopStream(); $("stuplay").pause();
+}
+[...new Set(SCRIPT.map(r => r[0]))].forEach(n => $("stuscen").add(new Option(n,n)));
+$("stuscen").onchange = () => stuGo(inScene()[0]);
+$("stumode").onchange = e => { stu.mode = e.target.value; stopStream(); stuGo(stu.i); };
+$("sturec").onclick = stuRecord;
+$("stuprev").onclick = () => stuStep(-1);
+$("stunext").onclick = () => stuStep(1);
+$("stuhear").onclick = () => { const c = stu.saved[stu.mode].get(stuIds[stu.i]); if (!c) return; stuShow(true); $("stuplay").src = c.url; $("stuplay").play().catch(() => {}); };
+$("studel").onclick = async () => {
+  const id = stuIds[stu.i]; stu.saved[stu.mode].delete(id); clipMap(stu.mode).delete(id);
+  try { await dbDo(true, st => st.delete(stu.mode+":"+id)); } catch (e) {}
+  $("stunote").textContent = "Deleted."; stuShow(false); studioUI();
+};
+$("stuzip").onclick = async () => {
+  const files = [];
+  for (const mode of ["presenter","voice"]){
+    const mine = stu.saved[mode]; if (!mine.size) continue;
+    const names = new Map();
+    // keep clips already on the website in the list, then add this browser's recordings
+    try { const r = await fetch(mode+"/index.json"); if (r.ok) (await r.json()).forEach(n => names.set(n.split(".")[0], n)); } catch (e) {}
+    for (const [id,c] of mine){
+      const name = id+"."+stuExt(c.blob.type);
+      names.set(id,name); files.push({name:mode+"/"+name, data:new Uint8Array(await c.blob.arrayBuffer())});
+    }
+    files.push({name:mode+"/index.json", data:new TextEncoder().encode(JSON.stringify([...names.values()]))});
+  }
+  if (!files.length) return;
+  const out = zip(files), note = t => $("stunote").textContent = t;
+  try {
+    if (!window.claude){ browserSave("softmania-recordings.zip", out); return note("Downloaded softmania-recordings.zip"); }
+    const d = await window.claude.use("downloads");
+    if (!d) return note("Downloads are not available in this view.");
+    await d.save({filename:"softmania-recordings.zip", data:out}); note("Saved softmania-recordings.zip");
+  } catch (e){ note("Could not save ("+((e && e.code) || "error")+")."); }
+};
+loadRecordings();
+
+presUI(); loadVoices(); buildPanels(); reset(); volumeUI(); voiceUI(); show("home");
 try { if (localStorage.getItem("softmania-theme") === "light") setTheme(true); } catch (e) {}
 if (!window.claude) $("popout").href = location.href.split("#")[0]+"#display";
 if (location.hash === "#display") beDisplay();
+// the recording studio has no button anywhere: it opens only from the address, .../#studio
+const studioRoute = () => { if (location.hash === "#studio" && !isDisplay()){ endScenario(); show("studio"); } };
+addEventListener("hashchange", studioRoute);
+studioRoute();
 let last = performance.now();
 function frame(now){
   const dt = Math.min(.05, (now-last)/1000); last = now;
+  presenterFrame();
   if (isDisplay()){
     mirrorFrame(dt); ui(); refreshInfo();
     if (three) three(mirrorPaused ? 0 : dt);
